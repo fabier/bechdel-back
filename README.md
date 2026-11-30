@@ -30,6 +30,6 @@ Then browse to http://localhost:8001 and it should display a html page
 OR
 
 ````sh
-make run-app
+make run-api
 ````
 Then browse to http://localhost:8000 and it should display a html page

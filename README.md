@@ -19,4 +19,4 @@ OR
 ````sh
 make run-app
 ````
-Then browse to http://localhost:8080 and it should display a html page
+Then browse to http://localhost:8000 and it should display a html page

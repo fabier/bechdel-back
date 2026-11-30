@@ -3,6 +3,7 @@ Backend, notebooks and data analysis for Bechdel project @ lewagon
 
 ## Prerequisites
 ````sh
+source .venv/bin/activate
 uv sync
 ````
 

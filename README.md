@@ -10,12 +10,10 @@ uv sync
 **If it doesn't exist yet** create a .env file based on .env.sample file using this command
 ````sh
 cp .env.sample .env
-cp .env.sample .env
 ````
 
 **If it doesn't exist yet** create a .envrc file based on .envrc.sample file using this command
 ````sh
-cp .envrc.sample .envrc
 cp .envrc.sample .envrc
 ````
 

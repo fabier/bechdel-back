@@ -65,6 +65,20 @@ And check the following urls
 
 ### Create a docker for production and deploy it to google cloud
 
+#### Init
+Please before deploying, check that the following command returns "bechdel"
+```sh
+gcloud config get project
+```
+if not, then type :
+```sh
+gcloud config set project bechdel
+```
+if you experience permission issues, ask for permission to the owner
+
+#### Build and deploy image to production
+Ensure that there is a ``production.env`` file with the correct values at the root of the project
+
 ```sh
 make docker-build-cloud
 make docker-push

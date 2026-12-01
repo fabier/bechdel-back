@@ -53,7 +53,6 @@ def cast_order(person):
 def cast_features(value):
     cast = unique_people(sorted(parse_credits(value), key=cast_order))
     top5 = cast[:5]
-    # Un nombre exact exige que les genres des personnes du top 5 soient connus.
     top5_count = (
         sum(gender(p) == "1" for p in top5)
         if top5 and all(gender(p) in {"1", "2"} for p in top5)
@@ -87,7 +86,7 @@ FEATURES = [
     "female_count_top5",
     "lead_female",
     "director_female_ratio",
-    "writer_female_ratio",
+    "writer_female_ratio"
 ]
 
 

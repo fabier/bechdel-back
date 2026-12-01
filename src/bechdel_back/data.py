@@ -4,7 +4,12 @@ import os
 datasource = os.environ.get("DATA_SOURCE")
 
 
-def dataset():
+def load_movies_dataset():
+    """
+    Loads the initial movies dataset
+
+    By default, only a few columns are returned to be more explicit on what is expected as a result
+    """
     if "movie_df" not in globals():
         global movie_df
         movie_df = pd.read_csv(datasource)

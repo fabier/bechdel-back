@@ -17,10 +17,8 @@ def predict_endpoint(year: int):
     model = load_model(MODEL_PATH)
     data = pd.DataFrame({'year': [year]})
     prediction, probability = predict(model, data)
-    return {
-        'Bechdel score': str(prediction[0]),
-        'probability': float(probability[0])
-    }
+    return {"bechdel_score": int(prediction[0]), "probability": float(probability[0])}
+
 
 @app.get("/findMoviesByTitle")
 def find_movies_by_title(title: str):

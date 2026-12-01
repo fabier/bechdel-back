@@ -71,7 +71,13 @@ def crew_features(value):
     directors = unique_people([
         p for p in crew if str(p.get("job", "")).strip().casefold() == "director"
     ])
-    writing_jobs = {"writer", "screenplay", "story", "teleplay", "screenstory", "dialogue", "co-writer"}
+    writing_jobs = {"writer", 
+                    "screenplay", 
+                    "story", 
+                    "teleplay", 
+                    "screenstory", 
+                    "dialogue", 
+                    "co-writer"}
     writers = unique_people([
         p for p in crew if str(p.get("job", "")).strip().casefold() in writing_jobs
     ])
@@ -95,9 +101,9 @@ def add_features(df):
     required = {"cast", "crew"}
     missing = required.difference(df.columns)
     if missing:
-        raise ValueError(f"Colonnes manquantes : {sorted(missing)}")
+        raise ValueError(f"Missing columns : {sorted(missing)}")
     if set(FEATURES).intersection(df.columns):
-        raise ValueError("Les nouvelles features existent déjà dans le DataFrame.")
+        raise ValueError("New features already exist in the DataFrame.")
     rows = [
         {**cast_features(cast), **crew_features(crew)}
         for cast, crew in zip(df["cast"], df["crew"])

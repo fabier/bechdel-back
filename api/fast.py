@@ -17,5 +17,5 @@ def predict():
 @app.get("/findMoviesByTitle")
 def find_movies_by_title(title: str):
     movies_dataset = data.load_movies_dataset()
-    movies_filtered = movies.find_movies_by_title(movie_df=movies_dataset, title=title)
+    movies_filtered = movies.find_movies_by_title(movies_df=movies_dataset, title=title)
     return movies_filtered

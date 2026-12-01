@@ -1,8 +1,11 @@
 from fastapi import FastAPI
 from bechdel_back import data, movies
+import pandas as pd
+from bechdel_back.predict import load_model, predict
+import os
 
 app = FastAPI()
-
+MODEL_PATH = os.environ.get('MODEL_PATH')
 
 @app.get("/")
 def root():
@@ -10,8 +13,11 @@ def root():
 
 
 @app.get("/predict")
-def predict():
-    return {"bechdel_score": 3}
+def predict_endpoint(year: int):
+    model = load_model(MODEL_PATH)
+    data = pd.DataFrame({'year': [year]})
+    prediction, probability = predict(model, data)
+    return {"bechdel_score": int(prediction[0]), "probability": float(probability[0])}
 
 
 @app.get("/findMoviesByTitle")

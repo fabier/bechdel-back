@@ -9,8 +9,13 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.0",
+<<<<<<< HEAD
     "pillow>=13.0.0",
     "requests>=2.34.2",
+=======
+    "scikit-learn>=1.9.1",
+    "seaborn>=0.13.2",
+>>>>>>> origin/main
     "uvicorn>=0.55.0",
 ]
 

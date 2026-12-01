@@ -41,10 +41,10 @@ Prediction API is available at ``http://127.0.0.1:8000/predict``
 Result is output as follows :
 ```json
 {
-  bechdel_score: 3
+  "bechdel_score": 3
 }
 ```
-Given that the bechdel_score can be a value from 0 to 3 inclusive
+Given that the ``bechdel_score`` can be a value from 0 to 3 inclusive
 ```code
 0 : No test pass
 1 : "At least two named women in it" pass

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 def parse_credits(value):
-    """Lit les crédits JSON sans modifier les données originales."""
+    """Reads JSON credits without modifying the original data."""
     if isinstance(value, list):
         records = value
     elif isinstance(value, str):
@@ -21,8 +21,7 @@ def parse_credits(value):
 
 
 def gender(person):
-    # TMDB : 1 = femme, 2 = homme, 0 = inconnu.
-    # Les autres codes ne sont pas utilisés pour calculer les ratios.
+    # TMDB : 1 = female, 2 = male, 0 = unkwon.
     return str(person.get("gender"))
 
 
@@ -83,13 +82,17 @@ def crew_features(value):
     }
 
 FEATURES = [
-    "cast_count", "cast_female_ratio", "female_count_top5", "lead_female",
-    "director_female_ratio", "writer_female_ratio",
+    "cast_count",
+    "cast_female_ratio",
+    "female_count_top5",
+    "lead_female",
+    "director_female_ratio",
+    "writer_female_ratio",
 ]
 
 
 def add_features(df):
-    """Retourne un nouveau DataFrame."""
+    """New DataFrame."""
     required = {"cast", "crew"}
     missing = required.difference(df.columns)
     if missing:

@@ -51,3 +51,22 @@ Given that the bechdel_score can be a value from 0 to 3 inclusive
 2 : "Who talk to each other" pass
 3 : "About something besides a man" pass, indicating the bechdel is fully passing
 ```
+
+## How to deploy a new version
+### First, check that your local version is running as expected
+This is really important !
+```sh
+make build-docker-local
+make docker-run
+```
+And check the following urls
+* http://localhost:8001
+* http://localhost:8001/predict
+
+### Create a docker for production and deploy it to google cloud
+
+```sh
+make docker-build-cloud
+make docker-push
+make docker-deploy
+```

@@ -19,4 +19,5 @@ docker-deploy:
 	gcloud run deploy ${CLOUD_RUN_SERVICE_NAME} \
 		--image ${GAR_IMAGE_NAME}:prod \
 		--allow-unauthenticated \
+		--env-vars-file production.env \
 		--region ${GCP_REGION}

@@ -84,3 +84,28 @@ make docker-build-cloud
 make docker-push
 make docker-deploy
 ```
+
+### Feature Engineering
+
+The `features.py` module creates six targeted numerical features from the structured `cast` and `crew` columns. It returns a new DataFrame without modifying the input DataFrame or writing any files.
+
+```python
+import pandas as pd
+from features import add_features
+
+df = pd.read_csv("data/df_clean_genres19.csv")
+df_features = add_features(df)
+df_features.head()
+```
+
+### Movie Poster Loading
+
+```python
+from images import load_image
+
+movie = df_clean[df_clean["original_title"] == "Interstellar"].iloc[0]
+
+image = load_image(movie["poster_url"])
+
+display(image)
+```

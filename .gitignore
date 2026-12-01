@@ -231,3 +231,6 @@ raw_data
 
 # Environment files
 production.env
+
+# Downloaded images
+*:Zone.Identifier

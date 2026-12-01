@@ -32,3 +32,55 @@ OR
 make run-api
 ````
 Then browse to http://localhost:8000 and it should display a html page
+
+## Bechdel prediction
+
+### Prediction API
+Prediction API is available at ``http://127.0.0.1:8000/predict``
+
+Result is output as follows :
+```json
+{
+  bechdel_score: 3
+}
+```
+Given that the bechdel_score can be a value from 0 to 3 inclusive
+```code
+0 : No test pass
+1 : "At least two named women in it" pass
+2 : "Who talk to each other" pass
+3 : "About something besides a man" pass, indicating the bechdel is fully passing
+```
+
+## How to deploy a new version
+### First, check that your local version is running as expected
+This is really important !
+```sh
+make build-docker-local
+make docker-run
+```
+And check the following urls
+* http://localhost:8001
+* http://localhost:8001/predict
+
+### Create a docker for production and deploy it to google cloud
+
+#### Init
+Please before deploying, check that the following command returns "bechdel"
+```sh
+gcloud config get project
+```
+if not, then type :
+```sh
+gcloud config set project bechdel
+```
+if you experience permission issues, ask for permission to the owner
+
+#### Build and deploy image to production
+Ensure that there is a ``production.env`` file with the correct values at the root of the project
+
+```sh
+make docker-build-cloud
+make docker-push
+make docker-deploy
+```

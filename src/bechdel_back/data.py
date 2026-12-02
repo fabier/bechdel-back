@@ -2,6 +2,9 @@ import pandas as pd
 import os
 
 datasource = os.environ.get("DATA_SOURCE")
+movie_imdbid_title_year_datasource = os.environ.get(
+    "DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR"
+)
 
 
 def load_movies_dataset():
@@ -12,17 +15,13 @@ def load_movies_dataset():
     """
     if "movie_df" not in globals():
         global movie_df
-        movie_df = pd.read_csv(datasource)
-        movie_df["bechdel_id"] = movie_df["bechdel_id"].astype("int")
-        movie_df["imdbid"] = movie_df["imdbid"].astype("int")
-        movie_df["year"] = movie_df["year"].astype("int")
-        movie_df["bechdelRating"] = movie_df["bechdelRating"].astype("Int64")
+        movie_df = pd.read_csv(movie_imdbid_title_year_datasource)
     return movie_df[
         [
-            "bechdel_id",
-            "imdbid",
+            "imdb_id",
             "title",
+            "original_title",
             "year",
-            "bechdelRating",
+            "bechdel_rating",
         ]
     ].copy()

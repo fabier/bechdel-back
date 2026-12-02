@@ -8,6 +8,6 @@ def find_movies_by_title(movies_df: pd.DataFrame, title=""):
     """
 
     result = movies_df[movies_df["title"].str.lower().str.contains(title.lower())][
-        ["imdbid", "title", "year"]
-    ]
+        ["imdb_id", "title", "year"]
+    ].rename(columns={"imdb_id": "imdbid"})
     return result.to_dict("records")

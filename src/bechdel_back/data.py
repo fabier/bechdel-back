@@ -1,10 +1,20 @@
 import pandas as pd
 import os
 
-datasource = os.environ.get("DATA_SOURCE")
-movie_imdbid_title_year_datasource = os.environ.get(
+DATASOURCE = os.environ.get("DATA_SOURCE")
+MOVIE_IMDBID_TITLE_YEAR_DATASOURCE = os.environ.get(
     "DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR"
 )
+
+
+def load_ml_dataset():
+    """
+    Loads the initial machine learning dataset
+    """
+    if "ml_df" not in globals():
+        global ml_df
+        ml_df = pd.read_csv(DATASOURCE)
+    return movie_df.copy()
 
 
 def load_movies_dataset():
@@ -15,7 +25,7 @@ def load_movies_dataset():
     """
     if "movie_df" not in globals():
         global movie_df
-        movie_df = pd.read_csv(movie_imdbid_title_year_datasource)
+        movie_df = pd.read_csv(MOVIE_IMDBID_TITLE_YEAR_DATASOURCE)
     return movie_df[
         [
             "imdb_id",

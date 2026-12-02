@@ -63,4 +63,4 @@ movies_df = (
 )
 
 print(f"Creating file : raw_data/movies_by_title.csv")
-movies_df.to_csv("raw_data/movies_by_title.csv")
+movies_df.to_csv("raw_data/movies_by_title.csv", index=False)

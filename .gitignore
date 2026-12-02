@@ -234,3 +234,7 @@ production.env
 
 # Downloaded images
 *:Zone.Identifier
+
+# Do not store models
+models/
+*.joblib

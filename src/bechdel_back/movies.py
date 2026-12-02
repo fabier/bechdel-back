@@ -9,8 +9,9 @@ def find_movies_by_title(movies_df: pd.DataFrame, title=""):
 
     result = movies_df[movies_df["title"].str.lower().str.contains(title.lower())][
         ["imdb_id", "title", "year"]
-    ].rename(columns={"imdb_id": "imdbid"})
+    ]
     return result.to_dict("records")
+
 
 def get_feature_by_imdbid(imdbid: int, feature: str, dataset: pd.DataFrame):
     """
@@ -21,5 +22,5 @@ def get_feature_by_imdbid(imdbid: int, feature: str, dataset: pd.DataFrame):
         return None
     val = filtered.iloc[0]
     if pd.api.types.is_number(val) and float(val).is_integer():
-            return int(val)
+        return int(val)
     return val

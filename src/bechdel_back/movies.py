@@ -17,7 +17,7 @@ def get_feature_by_imdbid(imdbid: int, feature: str, dataset: pd.DataFrame):
     """
     Returns the value of a given feature (column) for a specific imdbid
     """
-    filtered = dataset.loc[dataset["imdbid"] == imdbid, feature]
+    filtered = dataset.loc[dataset["imdb_id"] == imdbid, feature]
     if filtered.empty or pd.isna(filtered.iloc[0]):
         return None
     val = filtered.iloc[0]

@@ -125,3 +125,26 @@ gcloud storage cp models/<typeof_my_model>-YYYYMMDD-HHMM.joblib gs://$BUCKET_NAM
 ```
 
 - To use your model, change ``api/fast.py`` file load your model from the cloud
+
+
+### Machine learning dataset
+
+```python
+from bechdel_back.data import load_ml_dataset
+from bechdel_back.validate import validate_data
+
+df = load_ml_dataset()
+validate_data(df)
+
+df_features = load_ml_dataset(add_features=True)
+validate_data(df_features, add_features=True)
+```
+
+### Movie search dataset
+
+```python
+from bechdel_back.data import load_movies_dataset
+
+movies = load_movies_dataset()
+validate_data(movies, dataset="movies")
+```

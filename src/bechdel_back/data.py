@@ -84,11 +84,7 @@ FEATURE_TYPES = {
     "writer_female_ratio": "Float64",
 }
 
-MOVIE_COLUMNS = ["imdb_id",
-                 "title",
-                 "original_title",
-                 "year",
-                 "bechdel_rating"]
+MOVIE_COLUMNS = ["imdb_id", "title", "original_title", "year", "bechdel_rating", "poster_url"]
 
 
 ML_TYPES = {column: "string" for column in ML_COLUMNS}
@@ -151,21 +147,3 @@ def load_movies_dataset():
     """Return the search catalog, preserving alternative titles and missing scores."""
     df = _read_dataset(MOVIE_IMDBID_TITLE_YEAR_DATASOURCE)
     return _format_dataset(df, MOVIE_TYPES)
-    """
-    Loads the initial movies dataset
-
-    By default, only a few columns are returned to be more explicit on what is expected as a result
-    """
-    if "movie_df" not in globals():
-        global movie_df
-        movie_df = pd.read_csv(MOVIE_IMDBID_TITLE_YEAR_DATASOURCE)
-    return movie_df[
-        [
-            "imdb_id",
-            "title",
-            "original_title",
-            "year",
-            "bechdel_rating",
-            "poster_url",
-        ]
-    ].copy()

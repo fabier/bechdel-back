@@ -11,3 +11,15 @@ def find_movies_by_title(movies_df: pd.DataFrame, title=""):
         ["imdbid", "title", "year"]
     ]
     return result.to_dict("records")
+
+def get_feature_by_imdbid(imdbid: int, feature: str, dataset: pd.DataFrame):
+    """
+    Returns the value of a given feature (column) for a specific imdbid
+    """
+    filtered = dataset.loc[dataset["imdbid"] == imdbid, feature]
+    if filtered.empty or pd.isna(filtered.iloc[0]):
+        return None
+    val = filtered.iloc[0]
+    if pd.api.types.is_number(val) and float(val).is_integer():
+            return int(val)
+    return val

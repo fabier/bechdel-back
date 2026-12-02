@@ -109,3 +109,19 @@ image = load_image(movie["poster_url"])
 
 display(image)
 ```
+
+## How to deploy a new model to the cloud
+- First, check that
+```sh
+echo $BUCKET_NAME
+```
+returns domething like ``bechdel...``
+
+- Then store your model in ``models`` directory, with a filename like ``<typeof_my_model>-YYYYMMDD-HHMM.joblib``
+- Then launch this command
+
+```sh
+gcloud storage cp models/<typeof_my_model>-YYYYMMDD-HHMM.joblib gs://$BUCKET_NAME/models
+```
+
+- To use your model, change ``api/fast.py`` file load your model from the cloud

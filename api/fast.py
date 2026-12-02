@@ -17,11 +17,13 @@ def root():
     return {"message": "Bechdel API is running"}
 
 @app.get("/predict")
-def predict_endpoint(year: Optional[int] = None, imdbid: Optional[int] = None):
+def predict_endpoint(year: Optional[int] = None, imdb_id: Optional[str] = None):
     # Get the appropriate features for prediction and real bechdel score
-    if imdbid is not None:
-        target_year = movies.get_feature_by_imdbid(imdbid, 'year', df)
-        bechdel_real_score = movies.get_feature_by_imdbid(imdbid, 'bechdelRating', df)
+    if imdb_id is not None:
+        target_year = movies.get_feature_by_imdb_id(imdb_id, "year", df)
+        bechdel_real_score = movies.get_feature_by_imdb_id(
+            imdb_id, "bechdel_rating", df
+        )
     elif year is not None:
         target_year = year
         bechdel_real_score = None

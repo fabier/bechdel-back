@@ -41,10 +41,10 @@ Prediction API is available at ``http://127.0.0.1:8000/predict``
 Result is output as follows :
 ```json
 {
-  bechdel_score: 3
+  "bechdel_score": 3
 }
 ```
-Given that the bechdel_score can be a value from 0 to 3 inclusive
+Given that the ``bechdel_score`` can be a value from 0 to 3 inclusive
 ```code
 0 : No test pass
 1 : "At least two named women in it" pass
@@ -84,3 +84,44 @@ make docker-build-cloud
 make docker-push
 make docker-deploy
 ```
+
+### Feature Engineering
+
+The `features.py` module creates six targeted numerical features from the structured `cast` and `crew` columns. It returns a new DataFrame without modifying the input DataFrame or writing any files.
+
+```python
+import pandas as pd
+from features import add_features
+
+df = pd.read_csv("data/df_clean_genres19.csv")
+df_features = add_features(df)
+df_features.head()
+```
+
+### Movie Poster Loading
+
+```python
+from images import load_image
+
+movie = df_clean[df_clean["original_title"] == "Interstellar"].iloc[0]
+
+image = load_image(movie["poster_url"])
+
+display(image)
+```
+
+## How to deploy a new model to the cloud
+- First, check that
+```sh
+echo $BUCKET_NAME
+```
+returns domething like ``bechdel...``
+
+- Then store your model in ``models`` directory, with a filename like ``<typeof_my_model>-YYYYMMDD-HHMM.joblib``
+- Then launch this command
+
+```sh
+gcloud storage cp models/<typeof_my_model>-YYYYMMDD-HHMM.joblib gs://$BUCKET_NAME/models
+```
+
+- To use your model, change ``api/fast.py`` file load your model from the cloud

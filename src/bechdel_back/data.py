@@ -2,9 +2,7 @@ import pandas as pd
 import os
 
 DATASOURCE = os.environ.get("DATA_SOURCE")
-MOVIE_IMDBID_TITLE_YEAR_DATASOURCE = os.environ.get(
-    "DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR"
-)
+MOVIE_IMDBID_TITLE_YEAR_DATASOURCE = os.environ.get("DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR")
 
 
 def load_ml_dataset():
@@ -33,5 +31,6 @@ def load_movies_dataset():
             "original_title",
             "year",
             "bechdel_rating",
+            "poster_url",
         ]
     ].copy()

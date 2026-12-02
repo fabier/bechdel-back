@@ -21,7 +21,7 @@ def predict_endpoint(year: Optional[int] = None, imdbid: Optional[int] = None):
     # Get the appropriate features for prediction and real bechdel score
     if imdbid is not None:
         target_year = movies.get_feature_by_imdbid(imdbid, 'year', df)
-        bechdel_real_score = movies.get_feature_by_imdbid(imdbid, 'bechdelRating', df)
+        bechdel_real_score = movies.get_feature_by_imdbid(imdbid, 'bechdel_rating', df)
     elif year is not None:
         target_year = year
         bechdel_real_score = None

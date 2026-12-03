@@ -1,0 +1,119 @@
+# To execute this "create model script"
+# uv run python -m bechdel_back.models.model-logistic-regression-simple
+
+# %%
+# Imports
+print("Importing packages...")
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from bechdel_back.data import load_ml_dataset
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+from sklearn.impute import SimpleImputer
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, r2_score, f1_score, precision_score, roc_auc_score
+from sklearn.compose import make_column_selector, make_column_transformer
+from sklearn.model_selection import cross_validate
+import joblib
+from google.cloud import storage
+import os
+from datetime import datetime
+
+print("Importing packages... OK")
+
+# %%
+# Variable definitions
+model_timestamp = datetime.now().strftime("%Y%m%d%H%M")
+MODEL_NAME = f"{model_timestamp}-model-logistic-regression-simple.joblib"
+MODEL_PATH = f"./models/{MODEL_NAME}"
+STORE_DATA_IN_CLOUD = False
+
+# Check that env variables are set
+if STORE_DATA_IN_CLOUD:
+    bucket_name = os.environ.get("BUCKET_NAME")
+    if not bucket_name or not bucket_name.startswith("bechdel"):
+        raise ValueError("env variable BUCKET_NAME is NOT defined or DOES NOT start with bechdel")
+
+# %%
+# Load dataset
+print("Loading ML dataset... (can take a long time)")
+df = load_ml_dataset(add_features=True)
+print("Loading ML dataset... OK")
+
+# %%
+# Column selection
+columns_for_model = [
+    "year",
+    "imdb_votes_total",
+    "imdb_rating_mean",
+    "tmdb_votes_total",
+    "tmdb_rating_mean",
+    "cast_count",
+    "cast_female_ratio",
+    "female_count_top5",
+    "lead_female",
+    "director_female_ratio",
+    "writer_female_ratio",
+    "bechdel_rating",
+    "bechdel_pass",
+]
+
+columns_for_X = columns_for_model.copy()
+columns_for_X.remove("bechdel_rating")
+columns_for_X.remove("bechdel_pass")
+column_for_y = "bechdel_rating"
+
+# %%
+# Create X and y dataframes
+df_for_model = df[columns_for_model].copy()
+X = df_for_model[columns_for_X]
+y = df_for_model[column_for_y]
+
+# %%
+# Create pipeline model
+num_selector = make_column_selector(dtype_include=np.number)
+zero_imputer_preprocessor = make_column_transformer(
+    (SimpleImputer(strategy="constant", fill_value=0), num_selector)
+).set_output(transform="pandas")
+min_max_preprocessor = make_column_transformer((MinMaxScaler(), num_selector)).set_output(transform="pandas")
+pipeline_model = make_pipeline(zero_imputer_preprocessor, min_max_preprocessor, LogisticRegression())
+print("Pipeline model initialized OK")
+
+# %%
+# Cross validate model
+print("Cross validating model...")
+cv_results = cross_validate(pipeline_model, X, y, cv=5, scoring="accuracy", verbose=0)
+mean_accuracy = cv_results["test_score"].mean()
+print(f"Cross validating model... OK - Mean accuracy: {mean_accuracy}")
+
+# %%
+# Fit model with full dataset
+print(f"Fitting model with full dataset...")
+pipeline_model.fit(X, y)
+print(f"Fitting model with full dataset... OK")
+
+# %%
+# Serialize model
+print(f"Storing model to {MODEL_PATH}...")
+joblib.dump(pipeline_model, MODEL_PATH)
+print(f"Storing model to {MODEL_PATH}... OK")
+
+# %%
+# Store in cloud if option is selected
+if STORE_DATA_IN_CLOUD:
+    print(f"Storing model to cloud as models/{MODEL_NAME}...")
+    client = storage.Client()
+    bucket = client.bucket(bucket_name=bucket_name)
+    blob = bucket.blob(f"models/{MODEL_NAME}")
+    blob.upload_from_filename(MODEL_PATH)
+    print(f"Storing model to cloud as models/{MODEL_NAME}... OK")
+
+# %%
+# Output statistics
+print("Process finished !")
+print(f"Model is available at path : models/{MODEL_NAME}")
+print(f"Mean accuracy: {mean_accuracy}")

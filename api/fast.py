@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from typing import Optional
 from bechdel_back import data, movies
 import pandas as pd
@@ -43,4 +43,4 @@ def predict_endpoint(year: Optional[int] = None, imdb_id: Optional[str] = None):
 def find_movies_by_title(title: str):
     movies_dataset = data.load_movies_dataset()
     movies_filtered = movies.find_movies_by_title(movies_df=movies_dataset, title=title)
-    return movies_filtered
+    return Response(content=movies_filtered.to_json(orient="records"), media_type="application/json")

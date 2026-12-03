@@ -2,9 +2,7 @@ import pandas as pd
 import os
 
 DATASOURCE = os.environ.get("DATA_SOURCE")
-MOVIE_IMDBID_TITLE_YEAR_DATASOURCE = os.environ.get(
-    "DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR"
-)
+MOVIE_IMDBID_TITLE_YEAR_DATASOURCE = os.environ.get("DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR")
 
 
 ML_COLUMNS = [
@@ -86,11 +84,7 @@ FEATURE_TYPES = {
     "writer_female_ratio": "Float64",
 }
 
-MOVIE_COLUMNS = ["imdb_id",
-                 "title",
-                 "original_title",
-                 "year",
-                 "bechdel_rating"]
+MOVIE_COLUMNS = ["imdb_id", "title", "original_title", "year", "bechdel_rating", "poster_url"]
 
 
 ML_TYPES = {column: "string" for column in ML_COLUMNS}

@@ -1,13 +1,13 @@
 """Search the movie catalog and retrieve display metadata."""
-import ast
-import json
 import pandas as pd
+
+from .utils import parse_list, extract_key, nullable_int
 
 SEARCH_COLUMNS = ["imdb_id", "title", "original_title", "year", "bechdel_rating", "poster_url"]
 DETAIL_COLUMNS = SEARCH_COLUMNS + ["description", "directors", "productions", "stars", "cast", "country_origin", "dubious", "rating_global"]
 
 
-def find_movies_by_title(movies_df: pd.DataFrame, title=""):
+def find_movies_by_title(movies_df: pd.DataFrame, title="", limit=50, ranking=None):
     """Rank original-title matches before alternate-title matches; accept IMDb IDs."""
     query = title.strip().casefold()
     if not query:
@@ -20,13 +20,18 @@ def find_movies_by_title(movies_df: pd.DataFrame, title=""):
     title_match = titles.str.contains(query, regex=False, na=False)
     mask = id_match | original_match | title_match
     result = movies_df.loc[mask, SEARCH_COLUMNS].copy()
+    # Lower ranks indicate stronger matches; original titles take priority.
     result["_rank"] = 4
     result.loc[titles.eq(query).fillna(False) & mask, "_rank"] = 3
     result.loc[original_match & mask, "_rank"] = 2
     result.loc[originals.eq(query).fillna(False) & mask, "_rank"] = 1
     result.loc[id_match, "_rank"] = 0
-    return (result.sort_values(["_rank", "original_title", "title", "year", "imdb_id"])
-            .drop(columns="_rank").drop_duplicates(["imdb_id", "title"]).head(50))
+    # Reuse the precomputed Bayesian ranking within each search priority.
+    _, ranks, _ = ranking if ranking is not None else build_movie_ranking(movies_df)
+    result["_movie_rank"] = result["imdb_id"].map(ranks)
+    return (result.sort_values(["_rank", "_movie_rank", "original_title", "title", "imdb_id"],
+                               na_position="last")
+            .drop(columns=["_rank", "_movie_rank"]).head(limit))
 
 
 def build_movie_ranking(dataset, prior_votes=1000):
@@ -37,64 +42,61 @@ def build_movie_ranking(dataset, prior_votes=1000):
     rated["rating_global"] = pd.to_numeric(rated["rating_global"], errors="coerce")
     rated["votes_total"] = pd.to_numeric(rated["votes_total"], errors="coerce")
     rated = rated[rated["rating_global"].between(0, 10)]
-    rated = rated.sort_values("votes_total", ascending=False, na_position="last")
-    rated = rated.dropna(subset=["imdb_id"]).drop_duplicates("imdb_id")
+    # IMDb IDs are unique in the validated catalog.
     scores = rated.set_index("imdb_id")["rating_global"]
     eligible = rated[rated["votes_total"].gt(0)].set_index("imdb_id")
     votes = eligible["votes_total"]
     ratings = eligible["rating_global"]
+    # Shrink ratings based on few votes toward the catalog mean.
     weighted = (votes * ratings + prior_votes * ratings.mean()) / (votes + prior_votes)
     ranks = weighted.rank(method="min", ascending=False).astype(int)
     return scores.to_dict(), ranks.to_dict(), len(ranks)
 
 
+def get_movie_by_imdb_id(imdb_id, dataset):
+    """Return the unique movie row, or None if the ID is unknown."""
+    rows = dataset.loc[dataset["imdb_id"] == imdb_id]
+    return None if rows.empty else rows.iloc[0]
+
+
 def get_feature_by_imdb_id(imdb_id: str, feature: str, dataset: pd.DataFrame):
-    values = dataset.loc[dataset["imdb_id"] == imdb_id, feature].dropna()
-    if values.empty:
+    """Return a single movie feature; retain compatibility with notebooks."""
+    movie = get_movie_by_imdb_id(imdb_id, dataset)
+    if movie is None:
         return None
-    value = values.iloc[0]
-    if pd.api.types.is_number(value) and float(value).is_integer():
-        return int(value)
-    return value
+    value = movie[feature]
+    if pd.isna(value):
+        return None
+    return value.item() if hasattr(value, "item") else value
 
 
-def parse_list(value):
-    """Read JSON or Python list strings, including legacy comma-separated names."""
-    if not isinstance(value, str) or not value.strip():
-        return []
-    for parser in (json.loads, ast.literal_eval):
+def get_top5_cast(movie):
+    """Return up to five actors in billing order, supplemented by stars."""
+    cast = [item for item in parse_list(movie.cast)
+            if isinstance(item, dict) and item.get("name")]
+
+    def billing_order(actor):
         try:
-            parsed = parser(value)
-            if isinstance(parsed, list):
-                return parsed
-        except (ValueError, SyntaxError, TypeError):
-            pass
-    return [part.strip() for part in value.split(",") if part.strip()]
+            return int(actor.get("order"))
+        except (ValueError, TypeError):
+            return 999999
 
-
-def extract_names(value):
-    names = [item.get("name") if isinstance(item, dict) else item for item in parse_list(value)]
-    return list(dict.fromkeys(name for name in names if isinstance(name, str) and name.strip()))
+    cast.sort(key=billing_order)
+    names = extract_key(cast, "name") + extract_key(movie.stars, "name")
+    return list(dict.fromkeys(names))[:5]
 
 
 def get_movie_details(imdb_id, dataset, ranking=None):
-    rows = dataset.loc[dataset["imdb_id"] == imdb_id]
-    if rows.empty:
+    """Return display metadata and the recorded Bechdel score."""
+    movie = get_movie_by_imdb_id(imdb_id, dataset)
+    if movie is None:
         return None
-    # Prefer the most complete record, without losing a known score in an alternate title row.
-    movie = rows.loc[rows.notna().sum(axis=1).idxmax()]
+
     def value(column):
+        # Pandas missing values must become JSON null.
         v = movie[column]
         return None if pd.isna(v) else v
-    cast = [item for item in parse_list(value("cast")) if isinstance(item, dict) and item.get("name")]
-    def billing(item):
-        try:
-            return int(item.get("order"))
-        except (ValueError, TypeError):
-            return 999999
-    cast.sort(key=billing)
-    names = list(dict.fromkeys(item["name"] for item in cast))
-    names = list(dict.fromkeys(names + extract_names(value("stars"))))[:5]
+
     scores, ranks, total = ranking if ranking is not None else build_movie_ranking(dataset)
     return {
         "rating_global": float(scores[imdb_id]) if imdb_id in scores else None,
@@ -103,13 +105,13 @@ def get_movie_details(imdb_id, dataset, ranking=None):
         "imdb_id": imdb_id,
         "title": value("title"),
         "original_title": value("original_title"),
-        "year": int(value("year")),
+        "year": nullable_int(movie.year),
         "poster_url": value("poster_url"),
         "description": value("description"),
-        "directors": extract_names(value("directors")),
-        "productions": extract_names(value("productions")),
-        "top5_cast": names,
-        "country_origin": extract_names(value("country_origin")),
-        "bechdel_rating": get_feature_by_imdb_id(imdb_id, "bechdel_rating", rows),
-        "dubious": get_feature_by_imdb_id(imdb_id, "dubious", rows),
+        "directors": extract_key(movie.directors, "name"),
+        "productions": extract_key(movie.productions, "name"),
+        "top5_cast": get_top5_cast(movie),
+        "country_origin": extract_key(movie.country_origin, "name"),
+        "bechdel_rating": nullable_int(movie.bechdel_rating),
+        "dubious": nullable_int(movie.dubious),
     }

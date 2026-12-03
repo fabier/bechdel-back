@@ -26,6 +26,11 @@ def validate_data(df, dataset="ml", add_features=False):
         raise ValueError("Missing required values.")
     if not df["imdb_id"].str.fullmatch(r"tt\d{7,}").fillna(False).all():
         raise ValueError("Invalid IMDb identifiers.")
+    # Enforce one row per movie before search, ranking and inference.
+    if df["imdb_id"].duplicated().any():
+        raise ValueError("Duplicate IMDb identifiers found in the dataset.")
+    if not df.index.is_unique:
+        raise ValueError("Duplicate dataframe index values.")
     scores = df["bechdel_rating"]
     if not scores.dropna().isin(range(4)).all():
         raise ValueError("Invalid Bechdel rating.")

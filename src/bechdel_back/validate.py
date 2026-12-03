@@ -19,20 +19,25 @@ def validate_data(df, dataset="ml", add_features=False):
     wrong_types = [c for c, t in schema.items() if str(df[c].dtype) != t]
     if wrong_types:
         raise ValueError(f"Invalid column types: {wrong_types}")
-    required = ["imdb_id", "year", "original_title"] if dataset == "ml" else ["imdb_id", "title", "year"]
+    required = ["imdb_id", "year", "original_title"]
+    if dataset == "movies":
+        required.append("title")
     if df[required].isna().any().any():
         raise ValueError("Missing required values.")
     if not df["imdb_id"].str.fullmatch(r"tt\d{7,}").fillna(False).all():
         raise ValueError("Invalid IMDb identifiers.")
-    if not df["bechdel_rating"].dropna().isin(range(4)).all():
+    scores = df["bechdel_rating"]
+    if not scores.dropna().isin(range(4)).all():
         raise ValueError("Invalid Bechdel rating.")
-    if dataset == "ml":
-        if df[["bechdel_rating", "bechdel_pass", "dubious"]].isna().any().any():
-            raise ValueError("Missing Bechdel annotations.")
-        if not df["bechdel_pass"].eq(df["bechdel_rating"].eq(3).astype("Int64")).all():
-            raise ValueError("Inconsistent Bechdel annotations.")
-        if not df["dubious"].isin([0, 1]).all():
-            raise ValueError("Invalid dubious values.")
-        if df["original_language"].eq("enc").any():
-            raise ValueError("Invalid language code: enc.")
+    if dataset == "ml" and scores.isna().any():
+        raise ValueError("The ML dataset must contain only rated movies.")
+    rated = scores.notna()
+    if df.loc[rated, "bechdel_pass"].isna().any() or not df.loc[rated, "bechdel_pass"].eq(scores[rated].eq(3).astype("Int64")).all():
+        raise ValueError("Inconsistent Bechdel annotations.")
+    if df.loc[~rated, "bechdel_pass"].notna().any():
+        raise ValueError("Unrated movies must not have a pass/fail annotation.")
+    if not df["dubious"].dropna().isin([0, 1]).all():
+        raise ValueError("Invalid dubious values.")
+    if df["original_language"].eq("enc").any():
+        raise ValueError("Invalid language code: enc.")
     return True

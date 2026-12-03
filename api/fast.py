@@ -1,46 +1,73 @@
-from fastapi import FastAPI, Response
-from typing import Optional
-from bechdel_back import data, movies
-import pandas as pd
-from bechdel_back.predict import load_model, predict
+"""Movie search, movie details and Bechdel prediction API."""
 import os
+from functools import lru_cache
+from typing import Optional
+
+import pandas as pd
+from fastapi import FastAPI, HTTPException, Response
+from bechdel_back import data, movies
+from bechdel_back.predict import load_model, predict, prepare_model_input
 
 app = FastAPI()
-MODEL_PATH = os.environ.get('MODEL_PATH')
 
-# Loading dataset and model
+# Keep all catalog fields for inference, including cast, crew, ratings and votes.
 df = data.load_movies_dataset()
-model = load_model(MODEL_PATH)
+ranking = movies.build_movie_ranking(df)
+
+
+@lru_cache(maxsize=1)
+def get_model():
+    return load_model(os.environ.get("MODEL_PATH"))
+
 
 @app.get("/")
 def root():
     return {"message": "Bechdel API is running"}
 
-@app.get("/predict")
-def predict_endpoint(year: Optional[int] = None, imdb_id: Optional[str] = None):
-    # Get the appropriate features for prediction and real bechdel score
-    if imdb_id is not None:
-        target_year = movies.get_feature_by_imdb_id(imdb_id, "year", df)
-        bechdel_real_score = movies.get_feature_by_imdb_id(
-            imdb_id, "bechdel_rating", df
-        )
-    elif year is not None:
-        target_year = year
-        bechdel_real_score = None
-    else:
-        return 'Error : neither a year or imdbid was indicated'
-
-    # Make prediction with the features : for now, just 'year'
-    X_for_prediction = pd.DataFrame({'year': [target_year]})
-    prediction, probability = predict(model, X_for_prediction)
-    return {
-            "bechdel_score_predicted": int(prediction[0]),
-            "probability_prediction": float(probability[0]),
-            "bechdel_real_score": bechdel_real_score
-            }
 
 @app.get("/findMoviesByTitle")
 def find_movies_by_title(title: str):
-    movies_dataset = data.load_movies_dataset()
-    movies_filtered = movies.find_movies_by_title(movies_df=movies_dataset, title=title)
-    return Response(content=movies_filtered.to_json(orient="records"), media_type="application/json")
+    result = movies.find_movies_by_title(df, title)
+    return Response(content=result.to_json(orient="records"), media_type="application/json")
+
+
+@app.get("/movie/{imdb_id}")
+def movie_details(imdb_id: str):
+    result = movies.get_movie_details(imdb_id, df, ranking)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Movie not found.")
+    return result
+
+
+@app.get("/predict")
+def predict_endpoint(year: Optional[int] = None, imdb_id: Optional[str] = None):
+    model = get_model()
+    real_score = None
+    if imdb_id is not None:
+        rows = df.loc[df["imdb_id"] == imdb_id]
+        if rows.empty:
+            raise HTTPException(status_code=404, detail="Movie not found.")
+        real_score = movies.get_feature_by_imdb_id(imdb_id, "bechdel_rating", rows)
+        # Prefer the most complete record for prediction.
+        inputs = rows.loc[[rows.notna().sum(axis=1).idxmax()]].copy()
+    elif year is not None:
+        inputs = pd.DataFrame({"year": [year]})
+    else:
+        raise HTTPException(status_code=400, detail="Provide a movie IMDb ID or a release year.")
+    try:
+        inputs = prepare_model_input(model, inputs)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    try:
+        prediction, probability = predict(model, inputs)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=f"Model cannot process this movie: {error}") from error
+    score = int(prediction[0])
+    confidence = float(probability[0])
+    if score not in range(4) or not 0 <= confidence <= 1:
+        raise HTTPException(status_code=500, detail="Invalid model output.")
+    return {
+        "bechdel_score_predicted": score,
+        "probability_prediction": confidence,
+        "bechdel_real_score": real_score,
+    }

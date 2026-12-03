@@ -14,10 +14,12 @@ app = FastAPI()
 df = data.load_movies_dataset()
 ranking = movies.build_movie_ranking(df)
 
+MODEL_PATH = os.environ.get("MODEL_PATH")
 
-@lru_cache(maxsize=1)
-def get_model():
-    return load_model(os.environ.get("MODEL_PATH"))
+# Loading dataset and model
+df_movies = data.load_movies_dataset()
+df_model = data.load_ml_dataset(True)
+model = load_model(MODEL_PATH)
 
 
 @app.get("/")
@@ -27,8 +29,8 @@ def root():
 
 @app.get("/findMoviesByTitle")
 def find_movies_by_title(title: str):
-    result = movies.find_movies_by_title(df, title)
-    return Response(content=result.to_json(orient="records"), media_type="application/json")
+    movies_filtered = movies.find_movies_by_title(movies_df=df_movies, title=title)
+    return Response(content=movies_filtered.to_json(orient="records"), media_type="application/json")
 
 
 @app.get("/movie/{imdb_id}")
@@ -41,7 +43,6 @@ def movie_details(imdb_id: str):
 
 @app.get("/predict")
 def predict_endpoint(year: Optional[int] = None, imdb_id: Optional[str] = None):
-    model = get_model()
     real_score = None
     if imdb_id is not None:
         rows = df.loc[df["imdb_id"] == imdb_id]

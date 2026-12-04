@@ -16,14 +16,29 @@ from sklearn.pipeline import make_pipeline
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.utils.class_weight import compute_sample_weight
-from sklearn.metrics import classification_report, accuracy_score, f1_score, balanced_accuracy_score, mean_absolute_error, roc_auc_score
+from sklearn.metrics import (
+    classification_report,
+    accuracy_score,
+    f1_score,
+    balanced_accuracy_score,
+    mean_absolute_error,
+    roc_auc_score,
+)
 from xgboost import XGBClassifier
 
 ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 load_dotenv(ROOT / ".env", override=True)
+
+model_timestamp = datetime.now().strftime("%Y%m%d%H%M")
+MODEL_BASE_NAME = "model-xgboost-simple"
+MODEL_NAME_BINARY = f"{model_timestamp}-{MODEL_BASE_NAME}-binary.joblib"
+MODEL_NAME_MULTICLASS = f"{model_timestamp}-{MODEL_BASE_NAME}-multiclass.joblib"
+MODEL_PATH_BINARY = f"./models/{MODEL_NAME_BINARY}"
+MODEL_PATH_MULTICLASS = f"./models/{MODEL_NAME_MULTICLASS}"
+STORE_LOCALLY = False
 STORE_DATA_IN_CLOUD = False
-MODEL_NAME = f"{datetime.now():%Y%m%d%H%M}-model-xgboost-simple.joblib"
-MODEL_PATH = ROOT / "models" / MODEL_NAME
+COLUMN_FOR_Y_BECHDEL_PASS = "bechdel_pass"
+COLUMN_FOR_Y_BECHDEL_RATING = "bechdel_rating"
 
 # %%
 # Load dataset and select columns
@@ -40,42 +55,51 @@ numerical_columns = [
     "director_female_ratio",
     "rating_global",
     "budget_mean",
-    "duration"
+    "duration",
 ]
 categorical_columns = ["genre_2", "genre_3"]
 X = df[numerical_columns + categorical_columns]
-y = df["bechdel_rating"].astype(int)
-print("Movies:", len(y))
-print(y.value_counts().sort_index())
+y_bechdel_rating = df[COLUMN_FOR_Y_BECHDEL_RATING].astype(int)
+print("Movies:", len(y_bechdel_rating))
+print(y_bechdel_rating.value_counts().sort_index())
 
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+    X, y_bechdel_rating, test_size=0.2, random_state=42, stratify=y_bechdel_rating
 )
 
 # %%
 # Create and train the model
-preprocessor = ColumnTransformer([
-    ("num", SimpleImputer(strategy="median"), numerical_columns),
-    ("cat", make_pipeline(
-        SimpleImputer(missing_values=pd.NA, strategy="constant", fill_value="Unknown"),
-        OneHotEncoder(handle_unknown="ignore", sparse_output=False)
-    ), categorical_columns)
-])
+preprocessor = ColumnTransformer(
+    [
+        ("num", SimpleImputer(strategy="median"), numerical_columns),
+        (
+            "cat",
+            make_pipeline(
+                SimpleImputer(missing_values=pd.NA, strategy="constant", fill_value="Unknown"),
+                OneHotEncoder(handle_unknown="ignore", sparse_output=False),
+            ),
+            categorical_columns,
+        ),
+    ]
+)
 
-pipeline_model = make_pipeline(preprocessor, XGBClassifier(
-    objective="multi:softprob",
-    eval_metric="mlogloss",
-    n_estimators=200,
-    learning_rate=0.05,
-    max_depth=4,
-    min_child_weight=5,
-    subsample=0.8,
-    colsample_bytree=0.9,
-    reg_lambda=2,
-    tree_method="hist",
-    random_state=42,
-    n_jobs=16
-))
+pipeline_model = make_pipeline(
+    preprocessor,
+    XGBClassifier(
+        objective="multi:softprob",
+        eval_metric="mlogloss",
+        n_estimators=200,
+        learning_rate=0.05,
+        max_depth=4,
+        min_child_weight=5,
+        subsample=0.8,
+        colsample_bytree=0.9,
+        reg_lambda=2,
+        tree_method="hist",
+        random_state=42,
+        n_jobs=16,
+    ),
+)
 
 sample_weights = compute_sample_weight("balanced", y_train) ** 0.7
 pipeline_model.fit(X_train, y_train, xgbclassifier__sample_weight=sample_weights)
@@ -93,20 +117,22 @@ print(classification_report(y_test, y_pred, zero_division=0))
 print("Pass/fail classification")
 print(classification_report(y_test_binary, y_pred_binary, zero_division=0))
 
-pd.DataFrame({
-    "Multiclass": {
-        "accuracy": accuracy_score(y_test, y_pred),
-        "f1_macro": f1_score(y_test, y_pred, average="macro"),
-        "balanced_accuracy": balanced_accuracy_score(y_test, y_pred),
-        "mae": mean_absolute_error(y_test, y_pred)
-    },
-    "Pass/Fail": {
-        "accuracy": accuracy_score(y_test_binary, y_pred_binary),
-        "f1_macro": f1_score(y_test_binary, y_pred_binary, average="macro"),
-        "balanced_accuracy": balanced_accuracy_score(y_test_binary, y_pred_binary),
-        "roc_auc": roc_auc_score(y_test_binary, pass_probability)
+pd.DataFrame(
+    {
+        "Multiclass": {
+            "accuracy": accuracy_score(y_test, y_pred),
+            "f1_macro": f1_score(y_test, y_pred, average="macro"),
+            "balanced_accuracy": balanced_accuracy_score(y_test, y_pred),
+            "mae": mean_absolute_error(y_test, y_pred),
+        },
+        "Pass/Fail": {
+            "accuracy": accuracy_score(y_test_binary, y_pred_binary),
+            "f1_macro": f1_score(y_test_binary, y_pred_binary, average="macro"),
+            "balanced_accuracy": balanced_accuracy_score(y_test_binary, y_pred_binary),
+            "roc_auc": roc_auc_score(y_test_binary, pass_probability),
+        },
     }
-}).round(4)
+).round(4)
 
 # %%
 # Export model and optionally upload to Google Cloud Storage

@@ -5,12 +5,8 @@ This module loads a trained machine learning model and makes predictions on new 
 import joblib
 import pandas as pd
 
-from sklearn.impute import SimpleImputer
-from sklearn.model_selection import cross_val_score, train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import MinMaxScaler
-from sklearn.svm import SVC
-from bechdel_back.cloud_utils import download_blob, most_recent_blob_from_filename
+from bechdel_back.cloud_utils import download_blob
+from bechdel_back.features import add_features, FEATURES
 
 from sklearn import set_config
 import os
@@ -40,16 +36,28 @@ def load_model(model_path: str):
     return joblib.load(open(model_path, "rb"))
 
 
+def prepare_model_input(model, data):
+    """Build the exact training columns from a selected movie."""
+    expected = getattr(model, "feature_names_in_", None)
+    if expected is None:
+        raise ValueError("The model does not expose its training feature names.")
+    expected = list(expected)
+    if set(expected) & {"bechdel_rating", "bechdel_pass", "dubious"}:
+        raise ValueError("The model requires target or annotation columns.")
+    if set(expected) & set(FEATURES) and not set(FEATURES).issubset(data.columns):
+        if not {"cast", "crew"}.issubset(data.columns):
+            raise ValueError("This model requires a movie IMDb ID, not only a year.")
+        data = add_features(data.drop(columns=FEATURES, errors="ignore"))
+    missing = set(expected) - set(data.columns)
+    if missing:
+        raise ValueError(f"Missing model input columns: {sorted(missing)}")
+    # Preserve missing values for the fitted preprocessing pipeline.
+    inputs = data[expected].copy()
+    for column in inputs.select_dtypes(include="number"):
+        inputs[column] = inputs[column].astype(float)
+    return inputs
+
+
 def predict(model, data):
     """Make predictions using the loaded model and input data."""
     return (model.predict(data), model.predict_proba(data).max(axis=1))
-
-if __name__ == "__main__":
-    # Example usage
-    model = load_model(MODEL_PATH)
-
-    # Sample input data
-    sample_data = pd.DataFrame({'year': [2020]})
-
-    # Run predictions
-    print(f'Bechdel Test score: {predict(model, sample_data)[0]} with a probability of {predict(model, sample_data)[1]}')

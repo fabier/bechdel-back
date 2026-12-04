@@ -89,7 +89,6 @@ columns_for_model = [
     "movielens_votes_total",
     "rating_global",
     "votes_total",
-    "dubious",
     "cast_count",
     "cast_female_ratio",
     "female_count_top5",
@@ -98,11 +97,13 @@ columns_for_model = [
     "writer_female_ratio",
     "bechdel_rating",
     "bechdel_pass",
+    "dubious",
 ]
 
 columns_for_X = columns_for_model.copy()
 columns_for_X.remove("bechdel_rating")
 columns_for_X.remove("bechdel_pass")
+columns_for_X.remove("dubious")
 column_for_y = "bechdel_rating"
 
 # %%

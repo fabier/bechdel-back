@@ -60,12 +60,14 @@ columns_for_model = [
     "writer_female_ratio",
     "bechdel_rating",
     "bechdel_pass",
+    "dubious",
 ]
 
 columns_for_X = columns_for_model.copy()
 columns_for_X.remove("bechdel_rating")
 columns_for_X.remove("bechdel_pass")
 column_for_y = "bechdel_rating"
+columns_for_X.remove("dubious")
 
 # %%
 # Create X and y dataframes

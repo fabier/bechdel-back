@@ -39,4 +39,5 @@ dev = [
     "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
     "wordcloud>=1.9.6",
+    "xgboost>=3.4.1",
 ]

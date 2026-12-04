@@ -128,25 +128,6 @@ pipeline_model = make_pipeline(
 print("Pipeline model initialized OK")
 
 # %%
-X_train, X_test, y_train, y_test = train_test_split(X, y)
-# RandomForestClassifier(max_depth=100, max_features=10, min_impurity_decrease=1e-3)
-hyperparameters = {
-    "randomforestclassifier__max_depth": [5, 10, 15, 20, 30, 50],
-    "randomforestclassifier__max_leaf_nodes": [10, 20, 50, 100, 150, 200, 500],
-    "randomforestclassifier__min_impurity_decrease": [1e-4],
-}
-randomized_search_CV = RandomizedSearchCV(
-    pipeline_model,
-    hyperparameters,
-    n_iter=500,
-    verbose=2,
-    cv=3,
-)
-randomized_search_CV.fit(X=X, y=y)
-best_pipeline = randomized_search_CV.best_estimator_
-best_pipeline
-
-# %%
 # Cross validate model
 print("Cross validating model...")
 cv_results = cross_validate(pipeline_model, X, y, cv=5, scoring="accuracy", verbose=0)

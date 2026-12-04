@@ -79,10 +79,10 @@ y_bechdel_binary = df[COLUMN_FOR_Y_BECHDEL_PASS].astype(int)
 print("Movies:", len(y_bechdel_rating))
 print(y_bechdel_rating.value_counts().sort_index())
 
-X_train, X_test, y_bechdel_rating_train, y_bechdel_rating_test = train_test_split(
+X_bechdel_rating_train, X_bechdel_rating_test, y_bechdel_rating_train, y_bechdel_rating_test = train_test_split(
     X, y_bechdel_rating, test_size=0.2, random_state=42, stratify=y_bechdel_rating
 )
-X_train, X_test, y_bechdel_binary_train, y_bechdel_binary_test = train_test_split(
+X_bechdel_binary_train, X_bechdel_binary_test, y_bechdel_binary_train, y_bechdel_binary_test = train_test_split(
     X, y_bechdel_binary, test_size=0.2, random_state=42, stratify=y_bechdel_binary
 )
 
@@ -121,12 +121,14 @@ pipeline_model_multiclass = make_pipeline(
 )
 
 sample_weights = compute_sample_weight("balanced", y_bechdel_rating_train) ** 0.7
-pipeline_model_multiclass.fit(X_train, y_bechdel_rating_train, xgbclassifier__sample_weight=sample_weights)
+pipeline_model_multiclass.fit(
+    X_bechdel_rating_train, y_bechdel_rating_train, xgbclassifier__sample_weight=sample_weights
+)
 
 # %%
 # Evaluate multiclass and pass/fail predictions
-y_bechdel_rating_pred = pipeline_model_multiclass.predict(X_test)
-y_bechdel_rating_proba = pipeline_model_multiclass.predict_proba(X_test)
+y_bechdel_rating_pred = pipeline_model_multiclass.predict(X_bechdel_rating_test)
+y_bechdel_rating_proba = pipeline_model_multiclass.predict_proba(X_bechdel_rating_test)
 y_bechdel_binary_test = (y_bechdel_rating_test == 3).astype(int)
 y_bechdel_binary_pred = (y_bechdel_rating_pred == 3).astype(int)
 pass_probability = y_bechdel_rating_proba[:, list(pipeline_model_multiclass.classes_).index(3)]
@@ -172,7 +174,7 @@ pipeline_model_binary = make_pipeline(
         n_jobs=16,
     ),
 )
-pipeline_model_binary.fit(X_train, y_bechdel_binary_train)
+pipeline_model_binary.fit(X_bechdel_binary_train, y_bechdel_binary_train)
 if STORE_LOCALLY:
     print(f"Storing binary model to {MODEL_PATH_BINARY}...")
     MODEL_PATH_BINARY.parent.mkdir(parents=True, exist_ok=True)
@@ -189,7 +191,9 @@ if STORE_LOCALLY:
 
 
 # %%
-pipeline_model_multiclass.fit(X_train, y_bechdel_rating_train, xgbclassifier__sample_weight=sample_weights)
+pipeline_model_multiclass.fit(
+    X_bechdel_rating_train, y_bechdel_rating_train, xgbclassifier__sample_weight=sample_weights
+)
 if STORE_LOCALLY:
     print(f"Storing multiclass model to {MODEL_PATH_MULTICLASS}...")
     MODEL_PATH_MULTICLASS.parent.mkdir(parents=True, exist_ok=True)

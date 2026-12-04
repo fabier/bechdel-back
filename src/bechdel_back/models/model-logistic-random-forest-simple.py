@@ -51,7 +51,7 @@ print("Loading ML dataset... (can take a long time)")
 
 dataset_cache = Path("df_for_model.csv")
 cache_is_fresh = dataset_cache.exists() and (
-    datetime.now() - datetime.fromtimestamp(dataset_cache.stat().st_mtime) < timedelta(days=1)
+    datetime.now() - datetime.fromtimestamp(dataset_cache.stat().st_mtime) < timedelta(hours=2)
 )
 
 if cache_is_fresh:

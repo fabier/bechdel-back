@@ -21,7 +21,7 @@ from sklearn.model_selection import cross_validate
 import joblib
 from google.cloud import storage
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 print("Importing packages... OK")
 
@@ -47,7 +47,12 @@ if STORE_DATA_IN_CLOUD:
 # %%
 # Load dataset
 print("Loading ML dataset... (can take a long time)")
-if Path("df_for_model.csv").exists():
+dataset_cache = Path("df_for_model.csv")
+cache_is_fresh = dataset_cache.exists() and (
+    datetime.now() - datetime.fromtimestamp(dataset_cache.stat().st_mtime) < timedelta(hours=2)
+)
+
+if cache_is_fresh:
     df = pd.read_csv("df_for_model.csv")
 else:
     df = load_ml_dataset(add_features=True)

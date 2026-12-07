@@ -43,4 +43,5 @@ dev = [
     "tensorflow>=2.22.0",
     "tensorflow-keras>=0.1",
     "wordcloud>=1.9.6",
+    "xgboost>=3.4.1",
 ]

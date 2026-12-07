@@ -59,11 +59,15 @@ def cast_features(value):
         else np.nan
     )
     lead = gender(cast[0]) if cast else None
+    female_count_partial = sum(gender(p) == "1" for p in top5)
+    unknown_count = 5 - sum(gender(p) in {"1", "2", "3"} for p in top5)
     return {
         "cast_count": len(cast) if cast else np.nan,
         "cast_female_ratio": female_ratio(cast),
         "female_count_top5": top5_count,
         "lead_female": int(lead == "1") if lead in {"1", "2"} else np.nan,
+        "female_count_top5_partial": female_count_partial,
+        "unknown_count_top5": unknown_count,
     }
 
 def crew_features(value):
@@ -71,19 +75,29 @@ def crew_features(value):
     directors = unique_people([
         p for p in crew if str(p.get("job", "")).strip().casefold() == "director"
     ])
-    writing_jobs = {"writer", 
-                    "screenplay", 
-                    "story", 
-                    "teleplay", 
-                    "screenstory", 
-                    "dialogue", 
+    writing_jobs = {"writer",
+                    "screenplay",
+                    "story",
+                    "teleplay",
+                    "screenstory",
+                    "dialogue",
                     "co-writer"}
     writers = unique_people([
         p for p in crew if str(p.get("job", "")).strip().casefold() in writing_jobs
     ])
+    all_writers = unique_people([
+        p for p in crew if str(p.get("department", "")).strip().casefold() == "writing"
+    ])
+
+    female_writer_count = sum(gender(p) == "1" for p in all_writers)
+    unknown_writer_count = sum(gender(p) not in {"1", "2", "3"} for p in all_writers)
+    writer_count = len(all_writers)
     return {
         "director_female_ratio": female_ratio(directors),
         "writer_female_ratio": female_ratio(writers),
+        "female_writer_count": female_writer_count,
+        "unknown_writer_count": unknown_writer_count,
+        "writer_count": writer_count,
     }
 
 FEATURES = [
@@ -92,7 +106,12 @@ FEATURES = [
     "female_count_top5",
     "lead_female",
     "director_female_ratio",
-    "writer_female_ratio"
+    "writer_female_ratio",
+    "female_count_top5_partial",
+    "unknown_count_top5",
+    "female_writer_count",
+    "unknown_writer_count",
+    "writer_count"
 ]
 
 

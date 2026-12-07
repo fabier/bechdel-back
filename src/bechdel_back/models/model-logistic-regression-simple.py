@@ -21,16 +21,22 @@ from sklearn.model_selection import cross_validate
 import joblib
 from google.cloud import storage
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 print("Importing packages... OK")
 
 # %%
 # Variable definitions
 model_timestamp = datetime.now().strftime("%Y%m%d%H%M")
-MODEL_NAME = f"{model_timestamp}-model-logistic-regression-simple.joblib"
-MODEL_PATH = f"./models/{MODEL_NAME}"
+MODEL_BASE_NAME = "model-logistic-regression-forest-simple"
+MODEL_NAME_BINARY = f"{model_timestamp}-{MODEL_BASE_NAME}-binary.joblib"
+MODEL_NAME_MULTICLASS = f"{model_timestamp}-{MODEL_BASE_NAME}-multiclass.joblib"
+MODEL_PATH_BINARY = f"./models/{MODEL_NAME_BINARY}"
+MODEL_PATH_MULTICLASS = f"./models/{MODEL_NAME_MULTICLASS}"
+STORE_LOCALLY = False
 STORE_DATA_IN_CLOUD = False
+COLUMN_FOR_Y_BECHDEL_PASS = "bechdel_pass"
+COLUMN_FOR_Y_BECHDEL_RATING = "bechdel_rating"
 
 # Check that env variables are set
 if STORE_DATA_IN_CLOUD:
@@ -41,7 +47,16 @@ if STORE_DATA_IN_CLOUD:
 # %%
 # Load dataset
 print("Loading ML dataset... (can take a long time)")
-df = load_ml_dataset(add_features=True)
+dataset_cache = Path("df_for_model.csv")
+cache_is_fresh = dataset_cache.exists() and (
+    datetime.now() - datetime.fromtimestamp(dataset_cache.stat().st_mtime) < timedelta(hours=2)
+)
+
+if cache_is_fresh:
+    df = pd.read_csv("df_for_model.csv")
+else:
+    df = load_ml_dataset(add_features=True)
+    df.to_csv("df_for_model.csv", index=False)
 print("Loading ML dataset... OK")
 
 # %%
@@ -58,20 +73,16 @@ columns_for_model = [
     "lead_female",
     "director_female_ratio",
     "writer_female_ratio",
-    "bechdel_rating",
-    "bechdel_pass",
 ]
 
 columns_for_X = columns_for_model.copy()
-columns_for_X.remove("bechdel_rating")
-columns_for_X.remove("bechdel_pass")
-column_for_y = "bechdel_rating"
 
 # %%
 # Create X and y dataframes
 df_for_model = df[columns_for_model].copy()
 X = df_for_model[columns_for_X]
-y = df_for_model[column_for_y]
+y_bechdel_bechdel_pass = df[COLUMN_FOR_Y_BECHDEL_PASS].copy()
+y_bechdel_bechdel_rating = df[COLUMN_FOR_Y_BECHDEL_RATING].copy()
 
 # %%
 # Create pipeline model
@@ -85,35 +96,69 @@ print("Pipeline model initialized OK")
 
 # %%
 # Cross validate model
-print("Cross validating model...")
-cv_results = cross_validate(pipeline_model, X, y, cv=5, scoring="accuracy", verbose=0)
-mean_accuracy = cv_results["test_score"].mean()
-print(f"Cross validating model... OK - Mean accuracy: {mean_accuracy}")
+print("Cross validating model for bechdel pass...")
+cv_results = cross_validate(pipeline_model, X, y_bechdel_bechdel_pass, cv=5, scoring="accuracy", verbose=0)
+mean_accuracy_bechdel_pass = cv_results["test_score"].mean()
+print(f"Mean accuracy: {mean_accuracy_bechdel_pass} for target {COLUMN_FOR_Y_BECHDEL_PASS}")
+
+print("Cross validating model for bechdel rating...")
+cv_results = cross_validate(pipeline_model, X, y_bechdel_bechdel_rating, cv=5, scoring="accuracy", verbose=0)
+mean_accuracy_bechdel_rating = cv_results["test_score"].mean()
+print(f"Mean accuracy: {mean_accuracy_bechdel_rating} for target {COLUMN_FOR_Y_BECHDEL_RATING}")
 
 # %%
 # Fit model with full dataset
-print(f"Fitting model with full dataset...")
-pipeline_model.fit(X, y)
-print(f"Fitting model with full dataset... OK")
+print(f"Fitting binary model with full dataset...")
+pipeline_model.fit(X, y_bechdel_bechdel_pass)
+print(f"Fitting binary model with full dataset... OK")
+
+# Serialize model
+if STORE_LOCALLY:
+    print(f"Storing binary model to {MODEL_PATH_BINARY}...")
+    joblib.dump(pipeline_model, MODEL_PATH_BINARY)
+    print(f"Storing binary model to {MODEL_PATH_BINARY}... OK")
+
+# Store in cloud if option is selected
+if STORE_LOCALLY and STORE_DATA_IN_CLOUD:
+    print(f"Storing binary model to cloud as models/{MODEL_NAME_BINARY}...")
+    client = storage.Client()
+    bucket = client.bucket(bucket_name=bucket_name)
+    blob = bucket.blob(f"models/{MODEL_NAME_BINARY}")
+    blob.upload_from_filename(MODEL_PATH_BINARY)
+    print(f"Storing binary model to cloud as models/{MODEL_NAME_BINARY}... OK")
 
 # %%
 # Serialize model
-print(f"Storing model to {MODEL_PATH}...")
-joblib.dump(pipeline_model, MODEL_PATH)
-print(f"Storing model to {MODEL_PATH}... OK")
+print(f"Fitting multiclass model with full dataset...")
+pipeline_model.fit(X, y_bechdel_bechdel_rating)
+print(f"Fitting multiclass model with full dataset... OK")
 
-# %%
+# Serialize model
+if STORE_LOCALLY:
+    print(f"Storing multiclass model to {MODEL_PATH_MULTICLASS}...")
+    joblib.dump(pipeline_model, MODEL_PATH_MULTICLASS)
+    print(f"Storing multiclass model to {MODEL_PATH_MULTICLASS}... OK")
+
 # Store in cloud if option is selected
-if STORE_DATA_IN_CLOUD:
-    print(f"Storing model to cloud as models/{MODEL_NAME}...")
+if STORE_LOCALLY and STORE_DATA_IN_CLOUD:
+    print(f"Storing multiclass model to cloud as models/{MODEL_NAME_MULTICLASS}...")
     client = storage.Client()
     bucket = client.bucket(bucket_name=bucket_name)
-    blob = bucket.blob(f"models/{MODEL_NAME}")
-    blob.upload_from_filename(MODEL_PATH)
-    print(f"Storing model to cloud as models/{MODEL_NAME}... OK")
+    blob = bucket.blob(f"models/{MODEL_NAME_MULTICLASS}")
+    blob.upload_from_filename(MODEL_PATH_MULTICLASS)
+    print(f"Storing multiclass model to cloud as models/{MODEL_NAME_MULTICLASS}... OK")
 
 # %%
 # Output statistics
+print("")
+print(f"Model for binary classification is available at :")
+print(f"models/{MODEL_NAME_BINARY}")
+print(f"Mean accuracy: {mean_accuracy_bechdel_pass} for target {COLUMN_FOR_Y_BECHDEL_PASS}")
+
+print("")
+print(f"Model for multiclass classification is available at :")
+print(f"models/{MODEL_NAME_MULTICLASS}")
+print(f"Mean accuracy: {mean_accuracy_bechdel_rating} for target {COLUMN_FOR_Y_BECHDEL_RATING}")
+
+print("")
 print("Process finished !")
-print(f"Model is available at path : models/{MODEL_NAME}")
-print(f"Mean accuracy: {mean_accuracy}")

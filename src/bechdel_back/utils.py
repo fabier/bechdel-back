@@ -39,6 +39,10 @@ def nullable_int(value):
     return None if pd.isna(value) else int(value)
 
 
+def clean_punctuation_transformer(X):
+    return X.apply(clean_punctuation)
+
+
 def clean_punctuation(text: str):
     """Remove punctuation from text."""
     if not isinstance(text, str):
@@ -47,14 +51,26 @@ def clean_punctuation(text: str):
     return text.translate(NO_PUNCTUATION_TRANS)
 
 
+def to_lowercase_transformer(X):
+    return X.apply(to_lowercase)
+
+
 def to_lowercase(text: str):
     """Convert text to lowercase."""
     return text.lower()
 
 
+def remove_digits_transformer(X):
+    return X.apply(remove_digits)
+
+
 def remove_digits(text: str):
     """Remove digits from text."""
     return text.translate(NO_DIGITS_TRANS)
+
+
+def lemmatize_transformer(X):
+    return X.apply(lemmatize)
 
 
 def lemmatize(text: str):
@@ -68,3 +84,16 @@ def lemmatize(text: str):
     noun_lemmatized = [wnl.lemmatize(word, pos="n") for word in verb_lemmatized]  # n --> nouns
 
     return " ".join(noun_lemmatized)
+
+
+def select_columns_transformer(columns):
+    return lambda x: x[columns]
+
+
+def drop_rows_whose_column_is_not_of_type(column_name, expected_type):
+    """Return a transformer that drops rows whose column value has the wrong type."""
+
+    def transform(X):
+        return X.loc[X[column_name].map(lambda value: isinstance(value, expected_type))]
+
+    return transform

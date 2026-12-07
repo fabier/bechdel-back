@@ -25,29 +25,16 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer
 
 from bechdel_back.data import load_ml_dataset
-from utils import clean_punctuation, lemmatize, remove_digits, to_lowercase
+from bechdel_back.utils import (
+    clean_punctuation_transformer,
+    drop_rows_whose_column_is_not_of_type,
+    lemmatize_transformer,
+    remove_digits_transformer,
+    to_lowercase_transformer,
+    select_columns_transformer,
+)
 
 print("Importing packages... OK")
-
-
-def select_description(X):
-    return X["description"]
-
-
-def apply_clean_punctuation(text):
-    return text.apply(clean_punctuation)
-
-
-def apply_to_lowercase(text):
-    return text.apply(to_lowercase)
-
-
-def apply_remove_digits(text):
-    return text.apply(remove_digits)
-
-
-def apply_lemmatize(text):
-    return text.apply(lemmatize)
 
 
 # %%
@@ -71,8 +58,8 @@ MODEL_NAME_BINARY = f"{model_timestamp}-{MODEL_BASE_NAME}-binary.joblib"
 MODEL_NAME_MULTICLASS = f"{model_timestamp}-{MODEL_BASE_NAME}-multiclass.joblib"
 MODEL_PATH_BINARY = f"./models/{MODEL_NAME_BINARY}"
 MODEL_PATH_MULTICLASS = f"./models/{MODEL_NAME_MULTICLASS}"
-STORE_LOCALLY = False
-STORE_DATA_IN_CLOUD = False
+STORE_LOCALLY = True
+STORE_DATA_IN_CLOUD = True
 COLUMN_FOR_Y_BECHDEL_PASS = "bechdel_pass"
 COLUMN_FOR_Y_BECHDEL_RATING = "bechdel_rating"
 
@@ -114,18 +101,18 @@ y_bechdel_bechdel_pass = df[COLUMN_FOR_Y_BECHDEL_PASS].copy()
 y_bechdel_bechdel_rating = df[COLUMN_FOR_Y_BECHDEL_RATING].copy()
 
 # %%
-# Remove rows where the description is not a string
-X = X.dropna()
-X = X[X["description"].apply(lambda x: isinstance(x, str))]
+# Keep only rows where the description is a string
+X = X.loc[X["description"].map(lambda value: isinstance(value, str))]
 y_bechdel_bechdel_pass = y_bechdel_bechdel_pass.loc[X.index]
 y_bechdel_bechdel_rating = y_bechdel_bechdel_rating.loc[X.index]
 
+# %%
 description_preprocessor = make_pipeline(
-    FunctionTransformer(select_description, validate=False),
-    FunctionTransformer(apply_clean_punctuation, validate=False),
-    FunctionTransformer(apply_to_lowercase, validate=False),
-    FunctionTransformer(apply_remove_digits, validate=False),
-    FunctionTransformer(apply_lemmatize, validate=False),
+    FunctionTransformer(lambda data: data.iloc[:, 0], validate=False),
+    FunctionTransformer(clean_punctuation_transformer, validate=False),
+    FunctionTransformer(to_lowercase_transformer, validate=False),
+    FunctionTransformer(remove_digits_transformer, validate=False),
+    FunctionTransformer(lemmatize_transformer, validate=False),
     TfidfVectorizer(max_features=160, smooth_idf=True),
 )
 binary_pipeline = make_pipeline(
@@ -136,9 +123,11 @@ multiclass_pipeline = make_pipeline(description_preprocessor, MultinomialNB())
 
 cv_results = cross_validate(binary_pipeline, X, y_bechdel_bechdel_pass, cv=5, scoring="accuracy")
 print(f"LogisticRegression : Mean CV accuracy: {cv_results['test_score'].mean()}")
+mean_accuracy_bechdel_pass = cv_results["test_score"].mean()
 
 cv_results = cross_validate(multiclass_pipeline, X, y_bechdel_bechdel_rating, cv=5, scoring="accuracy")
 print(f"MultinomialNB (max_features=160) : Mean CV accuracy: {cv_results['test_score'].mean()}")
+mean_accuracy_bechdel_rating = cv_results["test_score"].mean()
 
 # %%
 # %%
@@ -184,16 +173,17 @@ if STORE_LOCALLY:
         print(f"Storing multiclass model to cloud as models/{MODEL_NAME_MULTICLASS}... OK")
 
 # %%
-# %%
 # Output statistics
 print("")
-print(f"Model for binary classification is available at :")
-print(f"models/{MODEL_NAME_BINARY}")
+if STORE_LOCALLY:
+    print(f"Model for binary classification is available at :")
+    print(f"models/{MODEL_NAME_BINARY}")
 print(f"Mean accuracy: {mean_accuracy_bechdel_pass} for target {COLUMN_FOR_Y_BECHDEL_PASS}")
 
 print("")
-print(f"Model for multiclass classification is available at :")
-print(f"models/{MODEL_NAME_MULTICLASS}")
+if STORE_LOCALLY:
+    print(f"Model for multiclass classification is available at :")
+    print(f"models/{MODEL_NAME_MULTICLASS}")
 print(f"Mean accuracy: {mean_accuracy_bechdel_rating} for target {COLUMN_FOR_Y_BECHDEL_RATING}")
 
 print("")

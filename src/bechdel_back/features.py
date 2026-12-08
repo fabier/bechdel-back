@@ -32,9 +32,7 @@ def unique_people(records):
     for i, person in enumerate(records):
         ident = person.get("id")
         name = str(person.get("name") or "").strip().casefold()
-        key = ("id", str(ident)) if ident not in (None, "", 0) else (
-            ("name", name) if name else ("row", i)
-        )
+        key = ("id", str(ident)) if ident not in (None, "", 0) else (("name", name) if name else ("row", i))
         if key not in people or (gender(people[key]) not in {"1", "2"} and gender(person) in {"1", "2"}):
             people[key] = person
     return list(people.values())
@@ -52,14 +50,11 @@ def cast_order(person):
     except (ValueError, TypeError):
         return float("inf")
 
+
 def cast_features(value):
     cast = unique_people(sorted(parse_credits(value), key=cast_order))
     top5 = cast[:5]
-    top5_count = (
-        sum(gender(p) == "1" for p in top5)
-        if top5 and all(gender(p) in {"1", "2"} for p in top5)
-        else np.nan
-    )
+    top5_count = sum(gender(p) == "1" for p in top5) if top5 and all(gender(p) in {"1", "2"} for p in top5) else np.nan
     lead = gender(cast[0]) if cast else None
     female_count_partial = sum(gender(p) == "1" for p in top5)
     unknown_count = 5 - sum(gender(p) in {"1", "2", "3"} for p in top5)
@@ -75,22 +70,10 @@ def cast_features(value):
 
 def crew_features(value):
     crew = parse_credits(value)
-    directors = unique_people([
-        p for p in crew if str(p.get("job", "")).strip().casefold() == "director"
-    ])
-    writing_jobs = {"writer",
-                    "screenplay",
-                    "story",
-                    "teleplay",
-                    "screenstory",
-                    "dialogue",
-                    "co-writer"}
-    writers = unique_people([
-        p for p in crew if str(p.get("job", "")).strip().casefold() in writing_jobs
-    ])
-    all_writers = unique_people([
-        p for p in crew if str(p.get("department", "")).strip().casefold() == "writing"
-    ])
+    directors = unique_people([p for p in crew if str(p.get("job", "")).strip().casefold() == "director"])
+    writing_jobs = {"writer", "screenplay", "story", "teleplay", "screenstory", "dialogue", "co-writer"}
+    writers = unique_people([p for p in crew if str(p.get("job", "")).strip().casefold() in writing_jobs])
+    all_writers = unique_people([p for p in crew if str(p.get("department", "")).strip().casefold() == "writing"])
 
     female_writer_count = sum(gender(p) == "1" for p in all_writers)
     unknown_writer_count = sum(gender(p) not in {"1", "2", "3"} for p in all_writers)
@@ -115,7 +98,7 @@ FEATURES = [
     "unknown_count_top5",
     "female_writer_count",
     "unknown_writer_count",
-    "writer_count"
+    "writer_count",
 ]
 
 

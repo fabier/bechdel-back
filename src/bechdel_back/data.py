@@ -1,98 +1,12 @@
 import pandas as pd
 import os
+from bechdel_back.features import add_features as generate_features
+from bechdel_back.validate import validate_data
+from bechdel_back import constants
 
 DATASOURCE = os.environ.get("DATA_SOURCE")
 MOVIE_IMDBID_TITLE_YEAR_DATASOURCE = os.environ.get("DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR")
 
-
-ML_COLUMNS = [
-    "imdb_id",
-    "tmdb_id",
-    "original_title",
-    "year",
-    "release_date",
-    "genres",
-    "genre_principal",
-    "genre_1",
-    "genre_2",
-    "genre_3",
-    "duration",
-    "description",
-    "directors",
-    "writers",
-    "stars",
-    "cast",
-    "crew",
-    "keywords",
-    "country_origin",
-    "productions",
-    "localisation",
-    "original_language",
-    "poster_url",
-    "imdb_mpa",
-    "tmdb_popularity",
-    "imdb_budget_usd",
-    "tmdb_budget",
-    "budget_mean",
-    "gross_mean",
-    "roi",
-    "imdb_rating_mean",
-    "imdb_votes_total",
-    "tmdb_rating_mean",
-    "tmdb_votes_total",
-    "movielens_rating_mean",
-    "movielens_votes_total",
-    "rating_global",
-    "votes_total",
-    "bechdel_rating",
-    "bechdel_pass",
-    "dubious",
-]
-
-INTEGER_COLUMNS = [
-    "tmdb_id",
-    "year",
-    "duration",
-    "imdb_budget_usd",
-    "tmdb_budget",
-    "imdb_votes_total",
-    "tmdb_votes_total",
-    "movielens_votes_total",
-    "votes_total",
-    "bechdel_rating",
-    "bechdel_pass",
-    "dubious",
-]
-
-FLOAT_COLUMNS = [
-    "tmdb_popularity",
-    "budget_mean",
-    "gross_mean",
-    "roi",
-    "imdb_rating_mean",
-    "tmdb_rating_mean",
-    "movielens_rating_mean",
-    "rating_global",
-]
-
-FEATURE_TYPES = {
-    "cast_count": "Int64",
-    "cast_female_ratio": "Float64",
-    "female_count_top5": "Int64",
-    "lead_female": "Int64",
-    "director_female_ratio": "Float64",
-    "writer_female_ratio": "Float64",
-}
-
-# The enriched search catalog has the ML schema plus the search title.
-MOVIE_COLUMNS = ML_COLUMNS.copy()
-MOVIE_COLUMNS.insert(2, "title")
-
-ML_TYPES = {column: "string" for column in ML_COLUMNS}
-ML_TYPES.update(dict.fromkeys(INTEGER_COLUMNS, "Int64"))
-ML_TYPES.update(dict.fromkeys(FLOAT_COLUMNS, "Float64"))
-ML_TYPES["release_date"] = "datetime64[us]"
-MOVIE_TYPES = {column: ML_TYPES.get(column, "string") for column in MOVIE_COLUMNS}
 
 
 def _read_dataset(source):
@@ -141,12 +55,12 @@ def load_ml_dataset(add_features=False):
     if "bechdel_rating" not in df:
         raise ValueError("Missing column: bechdel_rating")
     df = df.dropna(subset=["bechdel_rating"])
-    df = _format_dataset(df, ML_TYPES)
-    from .validate import validate_data
+    df = _format_dataset(df, constants.ML_TYPES)
+
     validate_data(df)
     if add_features:
-        from .features import add_features as generate_features
-        df = generate_features(df).astype(FEATURE_TYPES)
+
+        df = generate_features(df).astype(constants.FEATURE_TYPES)
         validate_data(df, add_features=True)
     return df
 
@@ -154,8 +68,8 @@ def load_ml_dataset(add_features=False):
 def load_movies_dataset():
     """Return the complete enriched catalog, including unrated movies and alternate titles."""
     df = _read_dataset(os.environ.get("DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR"))
-    df = _format_dataset(df, MOVIE_TYPES)
-    from .validate import validate_data
+    df = _format_dataset(df, constants.MOVIE_TYPES)
+
     validate_data(df, dataset="movies")
     return df
 

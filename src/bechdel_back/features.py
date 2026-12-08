@@ -2,7 +2,7 @@ import json
 import ast
 import numpy as np
 import pandas as pd
-from utils_for_embeddings import create_embeddings_from_corpus
+from bechdel_back.utils_for_embeddings import create_embeddings_from_corpus
 
 
 def parse_credits(value):

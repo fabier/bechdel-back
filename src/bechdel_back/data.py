@@ -52,7 +52,7 @@ def _format_dataset(df, schema):
     return df
 
 
-def load_ml_dataset(add_features=False, add_embeddings=False):
+def load_ml_dataset(add_features=False, add_embeddings=False, add_cast_expanded=False):
     """Return only rated movies, with a fixed schema and optional features."""
     df = _read_dataset(os.environ.get("DATA_SOURCE"))
     if "bechdel_rating" not in df:
@@ -62,7 +62,9 @@ def load_ml_dataset(add_features=False, add_embeddings=False):
 
     validate_data(df)
     if add_features:
-        df = features.add_features(df, add_embeddings=add_embeddings).astype(constants.FEATURE_TYPES)
+        df = features.add_features(df, add_embeddings=add_embeddings, add_cast_expanded=add_cast_expanded).astype(
+            constants.FEATURE_TYPES
+        )
         validate_data(df, add_features=True)
     return df
 

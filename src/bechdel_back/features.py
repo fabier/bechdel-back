@@ -3,6 +3,7 @@ import ast
 import numpy as np
 import pandas as pd
 
+
 def parse_credits(value):
     """Reads JSON credits without modifying the original data."""
     if isinstance(value, list):
@@ -30,9 +31,7 @@ def unique_people(records):
     for i, person in enumerate(records):
         ident = person.get("id")
         name = str(person.get("name") or "").strip().casefold()
-        key = ("id", str(ident)) if ident not in (None, "", 0) else (
-            ("name", name) if name else ("row", i)
-        )
+        key = ("id", str(ident)) if ident not in (None, "", 0) else (("name", name) if name else ("row", i))
         if key not in people or (gender(people[key]) not in {"1", "2"} and gender(person) in {"1", "2"}):
             people[key] = person
     return list(people.values())
@@ -50,14 +49,11 @@ def cast_order(person):
     except (ValueError, TypeError):
         return float("inf")
 
+
 def cast_features(value):
     cast = unique_people(sorted(parse_credits(value), key=cast_order))
     top5 = cast[:5]
-    top5_count = (
-        sum(gender(p) == "1" for p in top5)
-        if top5 and all(gender(p) in {"1", "2"} for p in top5)
-        else np.nan
-    )
+    top5_count = sum(gender(p) == "1" for p in top5) if top5 and all(gender(p) in {"1", "2"} for p in top5) else np.nan
     lead = gender(cast[0]) if cast else None
     return {
         "cast_count": len(cast) if cast else np.nan,
@@ -66,25 +62,17 @@ def cast_features(value):
         "lead_female": int(lead == "1") if lead in {"1", "2"} else np.nan,
     }
 
+
 def crew_features(value):
     crew = parse_credits(value)
-    directors = unique_people([
-        p for p in crew if str(p.get("job", "")).strip().casefold() == "director"
-    ])
-    writing_jobs = {"writer", 
-                    "screenplay", 
-                    "story", 
-                    "teleplay", 
-                    "screenstory", 
-                    "dialogue", 
-                    "co-writer"}
-    writers = unique_people([
-        p for p in crew if str(p.get("job", "")).strip().casefold() in writing_jobs
-    ])
+    directors = unique_people([p for p in crew if str(p.get("job", "")).strip().casefold() == "director"])
+    writing_jobs = {"writer", "screenplay", "story", "teleplay", "screenstory", "dialogue", "co-writer"}
+    writers = unique_people([p for p in crew if str(p.get("job", "")).strip().casefold() in writing_jobs])
     return {
         "director_female_ratio": female_ratio(directors),
         "writer_female_ratio": female_ratio(writers),
     }
+
 
 FEATURES = [
     "cast_count",
@@ -92,7 +80,7 @@ FEATURES = [
     "female_count_top5",
     "lead_female",
     "director_female_ratio",
-    "writer_female_ratio"
+    "writer_female_ratio",
 ]
 
 
@@ -104,9 +92,6 @@ def add_features(df):
         raise ValueError(f"Missing columns : {sorted(missing)}")
     if set(FEATURES).intersection(df.columns):
         raise ValueError("New features already exist in the DataFrame.")
-    rows = [
-        {**cast_features(cast), **crew_features(crew)}
-        for cast, crew in zip(df["cast"], df["crew"])
-    ]
+    rows = [{**cast_features(cast), **crew_features(crew)} for cast, crew in zip(df["cast"], df["crew"])]
     extra = pd.DataFrame(rows, index=df.index, columns=FEATURES)
     return pd.concat([df.copy(deep=True), extra], axis=1)

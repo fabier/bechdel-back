@@ -1,6 +1,6 @@
 """Validate loaded datasets without modifying them."""
 
-from .data import ML_TYPES, MOVIE_TYPES, FEATURE_TYPES
+from bechdel_back import constants
 
 
 def validate_data(df, dataset="ml", add_features=False):
@@ -9,13 +9,14 @@ def validate_data(df, dataset="ml", add_features=False):
         raise ValueError("Dataset must be 'ml' or 'movies'.")
     if dataset == "movies" and add_features:
         raise ValueError("Features are only available for the ML dataset.")
-    schema = dict(ML_TYPES if dataset == "ml" else MOVIE_TYPES)
+    schema = dict(constants.ML_TYPES if dataset == "ml" else constants.MOVIE_TYPES)
     if add_features:
-        schema.update(FEATURE_TYPES)
+        schema.update(constants.FEATURE_TYPES)
     if df.empty:
         raise ValueError("The dataset is empty.")
-    if list(df.columns) != list(schema):
-        raise ValueError("Unexpected column names or column order.")
+    if set(schema) in set(df.columns):
+        raise ValueError(f"Missing expected column names. \
+                Expected : at least {list(schema)}, got {list(df.columns)}")
     wrong_types = [c for c, t in schema.items() if str(df[c].dtype) != t]
     if wrong_types:
         raise ValueError(f"Invalid column types: {wrong_types}")
@@ -37,7 +38,10 @@ def validate_data(df, dataset="ml", add_features=False):
     if dataset == "ml" and scores.isna().any():
         raise ValueError("The ML dataset must contain only rated movies.")
     rated = scores.notna()
-    if df.loc[rated, "bechdel_pass"].isna().any() or not df.loc[rated, "bechdel_pass"].eq(scores[rated].eq(3).astype("Int64")).all():
+    if (
+        df.loc[rated, "bechdel_pass"].isna().any()
+        or not df.loc[rated, "bechdel_pass"].eq(scores[rated].eq(3).astype("Int64")).all()
+    ):
         raise ValueError("Inconsistent Bechdel annotations.")
     if df.loc[~rated, "bechdel_pass"].notna().any():
         raise ValueError("Unrated movies must not have a pass/fail annotation.")

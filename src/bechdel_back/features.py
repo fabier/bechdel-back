@@ -2,6 +2,7 @@ import json
 import ast
 import numpy as np
 import pandas as pd
+from utils_for_embeddings import create_embeddings_from_corpus
 
 
 def parse_credits(value):
@@ -84,6 +85,21 @@ FEATURES = [
 ]
 
 
+def create_genres_vectorized_dataframe(df):
+    create_embeddings_from_corpus(dataset=df, column="keywords", vector_size=3, window=10)
+    genres_embedding = create_embeddings_from_corpus(df, "genres", vector_size=3)
+    genres_embedding_df = pd.DataFrame(genres_embedding, index=df.index)
+    genres_embedding_df = genres_embedding_df.rename(columns=lambda position: f"genre_encoding_{position}")
+    return genres_embedding_df
+
+
+def create_keywords_vectorized_dataframe(df):
+    keywords_embedding = create_embeddings_from_corpus(df, "keywords", vector_size=5, window=10)
+    keywords_embedding_df = pd.DataFrame(keywords_embedding, index=df.index)
+    keywords_embedding_df = keywords_embedding_df.rename(columns=lambda position: f"keyword_encoding_{position}")
+    return keywords_embedding_df
+
+
 def add_features(df):
     """New DataFrame."""
     required = {"cast", "crew"}
@@ -94,4 +110,6 @@ def add_features(df):
         raise ValueError("New features already exist in the DataFrame.")
     rows = [{**cast_features(cast), **crew_features(crew)} for cast, crew in zip(df["cast"], df["crew"])]
     extra = pd.DataFrame(rows, index=df.index, columns=FEATURES)
-    return pd.concat([df.copy(deep=True), extra], axis=1)
+    genres_df = create_genres_vectorized_dataframe()
+    keywords_df = create_keywords_vectorized_dataframe()
+    return pd.concat([df.copy(deep=True), extra, genres_df, keywords_df], axis=1)

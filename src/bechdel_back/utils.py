@@ -1,8 +1,15 @@
 """Reusable parsing and serialization utilities."""
+
 import ast
 import json
+import string
 
 import pandas as pd
+from nltk.tokenize import word_tokenize
+from nltk.stem import WordNetLemmatizer
+
+NO_PUNCTUATION_TRANS = str.maketrans("", "", string.punctuation)
+NO_DIGITS_TRANS = str.maketrans("", "", string.digits)
 
 
 def parse_list(value):
@@ -23,12 +30,67 @@ def parse_list(value):
 
 def extract_key(value, key):
     """Extract distinct, nonempty strings from dictionaries or plain strings."""
-    items = [item.get(key) if isinstance(item, dict) else item
-             for item in parse_list(value)]
-    return list(dict.fromkeys(item.strip() for item in items
-                              if isinstance(item, str) and item.strip()))
+    items = [item.get(key) if isinstance(item, dict) else item for item in parse_list(value)]
+    return list(dict.fromkeys(item.strip() for item in items if isinstance(item, str) and item.strip()))
 
 
 def nullable_int(value):
     """Convert a nullable integer to a JSON-compatible value."""
     return None if pd.isna(value) else int(value)
+
+
+def clean_punctuation_transformer(X):
+    return X.apply(clean_punctuation)
+
+
+def clean_punctuation(text: str):
+    """Remove punctuation from text."""
+    return text.translate(NO_PUNCTUATION_TRANS)
+
+
+def to_lowercase_transformer(X):
+    return X.apply(to_lowercase)
+
+
+def to_lowercase(text: str):
+    """Convert text to lowercase."""
+    return text.lower()
+
+
+def remove_digits_transformer(X):
+    return X.apply(remove_digits)
+
+
+def remove_digits(text: str):
+    """Remove digits from text."""
+    return text.translate(NO_DIGITS_TRANS)
+
+
+def lemmatize_transformer(X):
+    return X.apply(lemmatize)
+
+
+def lemmatize(text: str):
+    """Lemmatize the text using NLTK's WordNetLemmatizer."""
+    word_tokens = word_tokenize(text)
+    wnl = WordNetLemmatizer()
+    # Lemmatizing the verbs
+    verb_lemmatized = [wnl.lemmatize(word, pos="v") for word in word_tokens]  # v --> verbs
+
+    # 2 - Lemmatizing the nouns
+    noun_lemmatized = [wnl.lemmatize(word, pos="n") for word in verb_lemmatized]  # n --> nouns
+
+    return " ".join(noun_lemmatized)
+
+
+def select_columns_transformer(columns):
+    return lambda x: x[columns]
+
+
+def drop_rows_whose_column_is_not_of_type(column_name, expected_type):
+    """Return a transformer that drops rows whose column value has the wrong type."""
+
+    def transform(X):
+        return X.loc[X[column_name].map(lambda value: isinstance(value, expected_type))]
+
+    return transform

@@ -82,6 +82,11 @@ FEATURE_TYPES = {
     "lead_female": "Int64",
     "director_female_ratio": "Float64",
     "writer_female_ratio": "Float64",
+    "female_count_top5_partial": "Int64",
+    "unknown_count_top5": "Int64",
+    "female_writer_count": "Int64",
+    "unknown_writer_count": "Int64",
+    "writer_count": "Int64",
 }
 
 # The enriched search catalog has the ML schema plus the search title.

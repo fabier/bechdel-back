@@ -45,9 +45,6 @@ def clean_punctuation_transformer(X):
 
 def clean_punctuation(text: str):
     """Remove punctuation from text."""
-    if not isinstance(text, str):
-        print(f"Warning: Expected string but got {type(text)}. Returning empty string.")
-        return ""
     return text.translate(NO_PUNCTUATION_TRANS)
 
 

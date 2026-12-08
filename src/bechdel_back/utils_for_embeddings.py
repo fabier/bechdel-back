@@ -4,9 +4,10 @@ import pandas as pd
 import numpy as np
 import ast
 from gensim.models import Word2Vec
+from bechdel_back.utils import clean_punctuation, remove_digits
 
 
-def __parse_string_list(value):
+def __parse_string_list(value, cleanup=True):
     """Convert a serialized or parsed list value to a list of strings.
 
     Missing values and values that do not resolve to a list produce an empty
@@ -21,7 +22,10 @@ def __parse_string_list(value):
     if pd.isna(value):
         return []
     parsed = ast.literal_eval(value) if isinstance(value, str) else value
-    return [genre for genre in parsed if isinstance(genre, str)] if isinstance(parsed, list) else []
+    data = [genre for genre in parsed if isinstance(genre, str)] if isinstance(parsed, list) else []
+    if cleanup:
+        data = [clean_punctuation(remove_digits(d.casefold())) for d in data]
+    return data
 
 
 def __film_embedding(datalist, model):

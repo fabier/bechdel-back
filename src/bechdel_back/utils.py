@@ -4,12 +4,18 @@ import ast
 import json
 import string
 
+import numpy as np
 import pandas as pd
+from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from nltk.stem import WordNetLemmatizer
 
 NO_PUNCTUATION_TRANS = str.maketrans("", "", string.punctuation)
 NO_DIGITS_TRANS = str.maketrans("", "", string.digits)
+STOP_WORDS = set(stopwords.words("english"))
+STOP_WORDS.difference_update(
+    set(["he", "she", "he's", "she's", "he'll", "himself", "herself", "she'll", "his", "her", "him", "he'd", "she'd"])
+)
 
 
 def parse_list(value):
@@ -39,13 +45,23 @@ def nullable_int(value):
     return None if pd.isna(value) else int(value)
 
 
+def remove_stopwords(text: str):
+    word_tokens = word_tokenize(text)
+    stopwords_removed = [w for w in word_tokens if w not in STOP_WORDS]
+    return " ".join(stopwords_removed)
+
+
+def remove_stopwords_transformer(df):
+    return df.apply(remove_stopwords)
+
+
 def clean_punctuation_transformer(X):
     return X.apply(clean_punctuation)
 
 
 def clean_punctuation(text: str):
     """Remove punctuation from text."""
-    return text.translate(NO_PUNCTUATION_TRANS)
+    return text.translate(NO_PUNCTUATION_TRANS) if text else ""
 
 
 def to_lowercase_transformer(X):
@@ -94,3 +110,20 @@ def drop_rows_whose_column_is_not_of_type(column_name, expected_type):
         return X.loc[X[column_name].map(lambda value: isinstance(value, expected_type))]
 
     return transform
+
+
+# Définition des FunctionTransformer
+def to_float_function(df):
+    return df.astype("float64")
+
+
+def to_obj_function(df):
+    return df.astype("object").fillna(np.nan)
+
+
+def nan_preprocessor_function(df):
+    return df.replace({pd.NA: np.nan})
+
+
+def to_translate(df):
+    return df.iloc[:, 0]

@@ -51,12 +51,12 @@ def remove_stopwords(text: str):
     return " ".join(stopwords_removed)
 
 
-def remove_stopwords_transformer(df):
+def remove_stopwords_transformer(df: pd.DataFrame):
     return df.apply(remove_stopwords)
 
 
-def clean_punctuation_transformer(X):
-    return X.apply(clean_punctuation)
+def clean_punctuation_transformer(df: pd.DataFrame):
+    return df.apply(clean_punctuation)
 
 
 def clean_punctuation(text: str):
@@ -64,8 +64,8 @@ def clean_punctuation(text: str):
     return text.translate(NO_PUNCTUATION_TRANS) if text else ""
 
 
-def to_lowercase_transformer(X):
-    return X.apply(to_lowercase)
+def to_lowercase_transformer(df: pd.DataFrame):
+    return df.apply(to_lowercase)
 
 
 def to_lowercase(text: str):
@@ -73,8 +73,8 @@ def to_lowercase(text: str):
     return text.lower()
 
 
-def remove_digits_transformer(X):
-    return X.apply(remove_digits)
+def remove_digits_transformer(df: pd.DataFrame):
+    return df.apply(remove_digits)
 
 
 def remove_digits(text: str):
@@ -82,8 +82,8 @@ def remove_digits(text: str):
     return text.translate(NO_DIGITS_TRANS)
 
 
-def lemmatize_transformer(X):
-    return X.apply(lemmatize)
+def lemmatize_transformer(df: pd.DataFrame):
+    return df.apply(lemmatize)
 
 
 def lemmatize(text: str):
@@ -113,17 +113,21 @@ def drop_rows_whose_column_is_not_of_type(column_name, expected_type):
 
 
 # Définition des FunctionTransformer
-def to_float_function(df):
+def to_float_function(df: pd.DataFrame):
     return df.astype("float64")
 
 
-def to_obj_function(df):
+def to_obj_function(df: pd.DataFrame):
     return df.astype("object").fillna(np.nan)
 
 
-def nan_preprocessor_function(df):
+def nan_preprocessor_function(df: pd.DataFrame):
     return df.replace({pd.NA: np.nan})
 
 
-def to_translate(df):
+def to_translate(df: pd.DataFrame):
     return df.iloc[:, 0]
+
+
+def to_dense_transformer(df: pd.DataFrame):
+    return df.toarray() if hasattr(df, "toarray") else df

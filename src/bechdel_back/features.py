@@ -110,6 +110,6 @@ def add_features(df):
         raise ValueError("New features already exist in the DataFrame.")
     rows = [{**cast_features(cast), **crew_features(crew)} for cast, crew in zip(df["cast"], df["crew"])]
     extra = pd.DataFrame(rows, index=df.index, columns=FEATURES)
-    genres_df = create_genres_vectorized_dataframe()
-    keywords_df = create_keywords_vectorized_dataframe()
+    genres_df = create_genres_vectorized_dataframe(df)
+    keywords_df = create_keywords_vectorized_dataframe(df)
     return pd.concat([df.copy(deep=True), extra, genres_df, keywords_df], axis=1)

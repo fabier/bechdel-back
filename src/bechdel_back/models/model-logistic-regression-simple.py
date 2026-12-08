@@ -55,7 +55,7 @@ cache_is_fresh = dataset_cache.exists() and (
 if cache_is_fresh:
     df = pd.read_csv("df_for_model.csv")
 else:
-    df = load_ml_dataset(add_features=True)
+    df = load_ml_dataset(add_features=True, add_embeddings=True, add_cast_expanded=True)
     df.to_csv("df_for_model.csv", index=False)
 print("Loading ML dataset... OK")
 

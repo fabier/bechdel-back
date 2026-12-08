@@ -139,7 +139,7 @@ def create_splitted_column_for(df: pd.DataFrame, column_name: str, max_cols: int
     padded = [values + [None] * (max_length - len(values)) for values in col_parsed]
     col_expanded = pd.DataFrame(padded, index=df.index)
     col_expanded = col_expanded.loc[:, : max_cols - 1]
-    col_expanded = col_expanded.rename(columns=lambda position: f"{col}_{position}")
+    col_expanded = col_expanded.rename(columns=lambda position: f"{column_name}_{position}")
     return col_expanded.copy()
 
 

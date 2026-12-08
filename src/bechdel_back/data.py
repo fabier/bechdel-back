@@ -1,8 +1,7 @@
 import pandas as pd
 import os
-from bechdel_back.features import add_features as generate_features
+from bechdel_back import features, constants
 from bechdel_back.validate import validate_data
-from bechdel_back import constants
 
 DATASOURCE = os.environ.get("DATA_SOURCE")
 MOVIE_IMDBID_TITLE_YEAR_DATASOURCE = os.environ.get("DATA_SOURCE_MOVIES_IMDBID_TITLE_YEAR")
@@ -53,7 +52,7 @@ def _format_dataset(df, schema):
     return df
 
 
-def load_ml_dataset(add_features=False):
+def load_ml_dataset(add_features=False, add_embeddings=False):
     """Return only rated movies, with a fixed schema and optional features."""
     df = _read_dataset(os.environ.get("DATA_SOURCE"))
     if "bechdel_rating" not in df:
@@ -63,8 +62,7 @@ def load_ml_dataset(add_features=False):
 
     validate_data(df)
     if add_features:
-
-        df = generate_features(df).astype(constants.FEATURE_TYPES)
+        df = features.add_features(df, add_embeddings=add_embeddings).astype(constants.FEATURE_TYPES)
         validate_data(df, add_features=True)
     return df
 

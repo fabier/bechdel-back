@@ -14,8 +14,9 @@ def validate_data(df, dataset="ml", add_features=False):
         schema.update(constants.FEATURE_TYPES)
     if df.empty:
         raise ValueError("The dataset is empty.")
-    if list(df.columns) != list(schema):
-        raise ValueError("Unexpected column names or column order.")
+    if set(schema) in set(df.columns):
+        raise ValueError(f"Missing expected column names. \
+                Expected : at least {list(schema)}, got {list(df.columns)}")
     wrong_types = [c for c, t in schema.items() if str(df[c].dtype) != t]
     if wrong_types:
         raise ValueError(f"Invalid column types: {wrong_types}")

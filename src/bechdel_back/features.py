@@ -120,8 +120,7 @@ FEATURES = [
 
 
 def create_genres_vectorized_dataframe(df):
-    create_embeddings_from_corpus(dataset=df, column="keywords", vector_size=3, window=10)
-    genres_embedding = create_embeddings_from_corpus(df, "genres", vector_size=3)
+    genres_embedding = create_embeddings_from_corpus(df, "genres", vector_size=3, window=10)
     genres_embedding_df = pd.DataFrame(genres_embedding, index=df.index)
     genres_embedding_df = genres_embedding_df.rename(columns=lambda position: f"genre_encoding_{position}")
     return genres_embedding_df
@@ -134,8 +133,23 @@ def create_keywords_vectorized_dataframe(df):
     return keywords_embedding_df
 
 
-def add_features(df):
-    """New DataFrame."""
+def add_features(df, add_embeddings=False):
+    """Return a copy of ``df`` augmented with cast and crew features.
+
+    Optionally add vector embeddings for genres and keywords when
+    ``add_embeddings`` is true.
+
+    Args:
+        df: DataFrame containing ``cast`` and ``crew`` columns.
+        add_embeddings: Whether to add genre and keyword embeddings.
+
+    Returns:
+        A new DataFrame containing the original data and generated features.
+
+    Raises:
+        ValueError: If required columns are missing or feature columns already
+            exist in the input DataFrame.
+    """
     required = {"cast", "crew"}
     missing = required.difference(df.columns)
     if missing:
@@ -144,6 +158,9 @@ def add_features(df):
         raise ValueError("New features already exist in the DataFrame.")
     rows = [{**cast_features(cast), **crew_features(crew)} for cast, crew in zip(df["cast"], df["crew"])]
     extra = pd.DataFrame(rows, index=df.index, columns=FEATURES)
-    genres_df = create_genres_vectorized_dataframe(df)
-    keywords_df = create_keywords_vectorized_dataframe(df)
-    return pd.concat([df.copy(deep=True), extra, genres_df, keywords_df], axis=1)
+    if add_embeddings:
+        genres_df = create_genres_vectorized_dataframe(df)
+        keywords_df = create_keywords_vectorized_dataframe(df)
+        return pd.concat([df.copy(deep=True), extra, genres_df, keywords_df], axis=1)
+    else:
+        return pd.concat([df.copy(deep=True), extra], axis=1)

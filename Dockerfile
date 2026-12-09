@@ -12,8 +12,9 @@ RUN uv sync --frozen --no-install-project --no-cache-dir
 COPY api ./api
 COPY README.md README.md
 COPY src ./src
+COPY scripts ./scripts
 
 RUN mkdir -p models
 RUN uv sync --frozen --no-cache-dir
 
-CMD ["uv", "run", "uvicorn", "api.fast:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["/bin/sh", "-c", "./scripts/docker-init.sh"]

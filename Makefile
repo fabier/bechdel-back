@@ -3,7 +3,7 @@
 #-------------
 
 # Complete command to build and run docker locally
-local-build-run:build-docker-local docker-run
+local-build-run:docker-build-local docker-run
 
 # Complete command to build, push and deploy
 cloud-build-push-deploy:docker-build-cloud docker-push docker-deploy
@@ -17,8 +17,8 @@ run-api:
 	uvicorn api.fast:app --reload
 
 # Build docker locally
-build-docker-local:
-	docker build --platform linux/amd64 -t ${IMAGE_NAME}:dev .
+docker-build-local:
+	docker build --no-cache --platform linux/amd64 -t ${IMAGE_NAME}:dev .
 
 # Run docker locally
 docker-run:
@@ -30,7 +30,7 @@ docker-run:
 
 # Build docker for cloud
 docker-build-cloud:
-	docker build --platform linux/amd64 -t ${GAR_IMAGE_NAME}:prod .
+	docker build --no-cache --platform linux/amd64 -t ${GAR_IMAGE_NAME}:prod .
 
 # Push docker image
 docker-push:

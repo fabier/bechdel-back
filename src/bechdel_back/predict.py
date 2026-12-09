@@ -47,7 +47,7 @@ def prepare_model_input(model, data):
     if set(expected) & set(FEATURES) and not set(FEATURES).issubset(data.columns):
         if not {"cast", "crew"}.issubset(data.columns):
             raise ValueError("This model requires a movie IMDb ID, not only a year.")
-        data = add_features(data.drop(columns=FEATURES, errors="ignore"))
+        data = add_features(data.drop(columns=FEATURES, errors="ignore"), add_embeddings=True, add_cast_expanded=True)
     missing = set(expected) - set(data.columns)
     if missing:
         raise ValueError(f"Missing model input columns: {sorted(missing)}")

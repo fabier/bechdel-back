@@ -6,9 +6,17 @@ import string
 
 import numpy as np
 import pandas as pd
+import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from nltk.stem import WordNetLemmatizer
+
+# Prerequisites
+nltk.download("stopwords")
+nltk.download("punkt")
+nltk.download("punkt_tab")
+nltk.download("wordnet")
+nltk.download("omw-1.4")
 
 NO_PUNCTUATION_TRANS = str.maketrans("", "", string.punctuation)
 NO_DIGITS_TRANS = str.maketrans("", "", string.digits)

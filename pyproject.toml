@@ -18,7 +18,9 @@ dependencies = [
     "requests>=2.34.2",
     "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
+    "sentence-transformers>=6.3.0",
     "statsmodels>=0.15.0",
+    "torch>=2.0.0",
     "uvicorn>=0.55.0",
 ]
 
@@ -44,9 +46,16 @@ dev = [
     "python-dotenv>=1.2.4",
     "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
-    "sentence-transformers>=6.3.0",
     "tensorflow>=2.22.0",
     "tensorflow-keras>=0.1",
     "wordcloud>=1.9.6",
     "xgboost>=3.4.1",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

@@ -1,5 +1,5 @@
 # %% [markdown]
-# uv run python -m bechdel_back.models.best_model_final
+# uv run python -m bechdel_back.models.model-best-minilm-casting
 # # Best model
 #
 # Configuration → données → préparation → entraînement → évaluation → export.

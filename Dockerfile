@@ -15,8 +15,7 @@ COPY README.md README.md
 COPY src ./src
 COPY scripts ./scripts
 
-RUN mkdir -p models && \
-  uv sync --no-dev --frozen --no-cache
+RUN mkdir -p models && uv sync --no-dev --frozen
 
 ENV PATH="/app/.venv/bin:$PATH"
 CMD ["/bin/sh", "-c", "./scripts/docker-init.sh"]

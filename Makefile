@@ -18,7 +18,7 @@ run-api:
 
 # Build docker locally
 docker-build-local:
-	docker build --no-cache --platform linux/amd64 -t ${IMAGE_NAME}:dev .
+	docker build --platform linux/amd64 -t ${IMAGE_NAME}:dev .
 
 # Run docker locally
 docker-run:
@@ -30,7 +30,7 @@ docker-run:
 
 # Build docker for cloud
 docker-build-cloud:
-	docker build --no-cache --platform linux/amd64 -t ${GAR_IMAGE_NAME}:prod .
+	docker build --platform linux/amd64 -t ${GAR_IMAGE_NAME}:prod .
 
 # Push docker image
 docker-push:

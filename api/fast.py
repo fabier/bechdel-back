@@ -1,4 +1,5 @@
 """Movie search, movie details and Bechdel prediction API."""
+
 import os
 from functools import lru_cache
 
@@ -9,7 +10,7 @@ from bechdel_back.predict import load_model, predict, prepare_model_input
 
 app = FastAPI()
 
-# Load the validated catalog once, retaining all inference features.
+# Load the validate catalog once, retaining all inference features.
 df = data.load_movies_dataset()
 ranking = movies.build_movie_ranking(df)
 

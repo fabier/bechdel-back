@@ -1,4 +1,5 @@
 # %% [markdown]
+# uv run python -m bechdel_back.models.best_model_final
 # # Best model
 #
 # Configuration → données → préparation → entraînement → évaluation → export.

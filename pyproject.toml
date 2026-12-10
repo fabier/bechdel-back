@@ -20,6 +20,7 @@ dependencies = [
     "seaborn>=0.13.2",
     "sentence-transformers>=6.3.0",
     "statsmodels>=0.15.0",
+    "torch>=2.0.0",
     "uvicorn>=0.55.0",
 ]
 
@@ -51,11 +52,10 @@ dev = [
     "xgboost>=3.4.1",
 ]
 
-[tool.uv]
-exclude-dependencies = [
-    "tensorflow",
-    "tensorflow-cpu",
-    "tensorflow-io-gcs-filesystem",
-    "keras",
-    "triton",
-]
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
